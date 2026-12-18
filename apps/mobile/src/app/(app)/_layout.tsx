@@ -33,6 +33,7 @@ import { routinesPerfProbe } from "@/features/screen-metrics/routines-perf-probe
 import { screenOpenProbe } from "@/features/screen-metrics/screen-open-probe";
 import { requestHomeSearch } from "@/features/search/model/home-search-request";
 import { AppDrawerShell, useAppDrawer } from "@/features/servers/components/app-drawer-shell";
+import { isDrawerPage } from "@/features/servers/model/drawer-navigation";
 import { FollowUpSync } from "@/features/servers/model/use-follow-ups";
 import { useMcpSignInReturns } from "@/features/servers/model/use-mcp-sign-in-returns";
 import { watchAndroidShares } from "@/features/share/model/android-share-watch";
@@ -57,11 +58,12 @@ import {
 } from "@/features/workspace/model/outside-target";
 import { queryKeys } from "@/features/workspace/model/query-keys";
 import { AdaptiveSplit, useSplitLayout } from "@/shared/components/adaptive-split";
-import { androidBackOptions } from "@/shared/components/android-header-button";
+import { AndroidStackNavigationButton, androidBackOptions } from "@/shared/components/android-header-button";
 import { headerFontOptions } from "@/shared/lib/app-font";
 import { useReducedMotion } from "@/shared/lib/motion";
 import { isAndroid, isIOS } from "@/shared/lib/platform";
 import { useText } from "@/shared/lib/text";
+import { PanelLeft } from "@/shared/ui/icons";
 
 const NOTIFICATION_CHANNEL_WAIT_MS = 8_000;
 const THREAD_LOOKUP_MS = 8_000;
@@ -187,7 +189,34 @@ function AuthenticatedStack() {
       sheetAllowedDetents,
       sheetGrabberVisible: true,
     }) as const;
-  const { closeDrawer } = useAppDrawer();
+  const { closeDrawer, openDrawer } = useAppDrawer();
+  const drawerLabel = t("mobile.agent.home.openServers");
+  const drawerOptions = {
+    gestureEnabled: false,
+    headerBackVisible: false,
+    ...(isIOS
+      ? {
+          unstable_headerLeftItems: () => [
+            {
+              type: "button" as const,
+              icon: { type: "sfSymbol", name: "sidebar.leading" } as const,
+              label: "",
+              accessibilityLabel: drawerLabel,
+              onPress: openDrawer,
+            },
+          ],
+        }
+      : {
+          headerLeft: () => (
+            <AndroidStackNavigationButton
+              glass
+              icon={PanelLeft}
+              accessibilityLabel={drawerLabel}
+              onPress={openDrawer}
+            />
+          ),
+        }),
+  };
   const shown = useRef<ShownScreen>(null);
   const setShown = useCallback((next: ShownScreen) => {
     shown.current = next;
@@ -440,7 +469,9 @@ function AuthenticatedStack() {
       <ExtensionSignInOpener />
       <Stack
         screenOptions={(props) => ({
-          ...androidBackOptions(props, { glass: true }),
+          ...(isDrawerPage(`/${props.route.name.replace(/\/index$/, "")}`, props.route.params)
+            ? drawerOptions
+            : androidBackOptions(props, { glass: true })),
           headerBackButtonDisplayMode: "minimal",
           ...headerFontOptions,
           headerShadowVisible: false,

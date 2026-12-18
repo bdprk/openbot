@@ -1,5 +1,5 @@
 import { BlurView } from "expo-blur";
-import { type Href, router, usePathname } from "expo-router";
+import { type Href, router, useGlobalSearchParams, usePathname } from "expo-router";
 import { useThemeColor } from "heroui-native/hooks";
 import {
   createContext,
@@ -11,7 +11,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { Pressable, useWindowDimensions, View } from "react-native";
+import { BackHandler, Pressable, useWindowDimensions, View } from "react-native";
 import {
   Gesture,
   GestureDetector,
@@ -35,6 +35,7 @@ import { useMobileSession } from "@/features/auth/context/mobile-session-context
 import { drawerPerfProbe, UiFrameMeter } from "@/features/screen-metrics/drawer-perf-probe";
 import { AppDrawerShownOnUIContext } from "@/features/servers/components/app-drawer-activity";
 import { ServerDrawerContent } from "@/features/servers/components/server-drawer-content";
+import { drawerNavigation, isDrawerPage } from "@/features/servers/model/drawer-navigation";
 import {
   useMobileWorkspaceActions,
   useMobileWorkspaceSelector,
@@ -66,11 +67,15 @@ function triggerDrawerHaptic(): void {
 
 export function AppDrawerShell({ children }: PropsWithChildren) {
   const pathname = usePathname();
+  const params = useGlobalSearchParams();
+  const drawerPage = isDrawerPage(pathname, params);
+  const pageServerId = params.serverId;
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const { session } = useMobileSession();
   const { t } = useText();
   const activeServerId = useMobileWorkspaceSelector((current) => current.activeServer.id);
+  const selectedPage = pathname === "/connected" || (drawerPage && pageServerId === activeServerId) ? pathname : null;
   const servers = useMobileWorkspaceSelector((current) => current.servers);
   const localServerKind = useMobileWorkspaceSelector((current) => current.localServerKind);
   const { leaveServer, removeServer, deleteLocalServer, setServerHidden, reorderServers, selectServer } =
@@ -105,11 +110,18 @@ export function AppDrawerShell({ children }: PropsWithChildren) {
   }, []);
   const settleDrawer = useCallback(() => setDrawerSettled(true), []);
   const pendingServerId = useRef<string | null>(null);
+  const changeServer = useCallback(
+    (serverId: string) => {
+      selectServer(serverId);
+      if (drawerPage && pageServerId !== serverId) router.dismissTo("/connected");
+    },
+    [drawerPage, pageServerId, selectServer],
+  );
   const selectPendingServer = useCallback(() => {
     const serverId = pendingServerId.current;
     pendingServerId.current = null;
-    if (serverId) selectServer(serverId);
-  }, [selectServer]);
+    if (serverId) changeServer(serverId);
+  }, [changeServer]);
   const finishOpening = useCallback(
     (finished?: boolean) => {
       "worklet";
@@ -130,12 +142,19 @@ export function AppDrawerShell({ children }: PropsWithChildren) {
     [commitDrawerState, drawerOpenOnUI, selectPendingServer],
   );
 
+  const navigate = useCallback(
+    (href: Href) => {
+      const action = drawerNavigation(pathname, params, href);
+      if (action) router[action](href);
+    },
+    [params, pathname],
+  );
   const pendingHref = useRef<Href | null>(null);
-  const pushPendingHref = useCallback(() => {
+  const navigatePendingHref = useCallback(() => {
     const href = pendingHref.current;
     pendingHref.current = null;
-    if (href) router.push(href);
-  }, []);
+    if (href) navigate(href);
+  }, [navigate]);
   useEffect(
     () => () => {
       pendingHref.current = null;
@@ -148,7 +167,7 @@ export function AppDrawerShell({ children }: PropsWithChildren) {
     (ready, before) => {
       if (!ready || before) return;
       navigatePending.set(false);
-      scheduleOnRN(pushPendingHref);
+      scheduleOnRN(navigatePendingHref);
     },
   );
   const finishClosingAndNavigate = useCallback(
@@ -157,9 +176,9 @@ export function AppDrawerShell({ children }: PropsWithChildren) {
       finishClosing(finished);
       if (!navigatePending.get()) return;
       navigatePending.set(false);
-      scheduleOnRN(pushPendingHref);
+      scheduleOnRN(navigatePendingHref);
     },
-    [finishClosing, navigatePending, pushPendingHref],
+    [finishClosing, navigatePending, navigatePendingHref],
   );
 
   const openDrawer = useCallback(() => {
@@ -200,8 +219,17 @@ export function AppDrawerShell({ children }: PropsWithChildren) {
   const openingEnabled = useSharedValue(false);
   const [openingBlocked, setOpeningBlocked] = useState(false);
   useEffect(() => {
-    openingEnabled.set(!openingBlocked && pathname === "/connected");
-  }, [openingBlocked, openingEnabled, pathname]);
+    openingEnabled.set(!openingBlocked && (pathname === "/connected" || drawerPage));
+  }, [drawerPage, openingBlocked, openingEnabled, pathname]);
+  useEffect(() => {
+    if (!isAndroid || !session || (!drawerOpen && (!drawerPage || openingBlocked))) return;
+    const back = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (drawerOpen) closeDrawer();
+      else openDrawer();
+      return true;
+    });
+    return () => back.remove();
+  }, [closeDrawer, drawerOpen, drawerPage, openDrawer, openingBlocked, session]);
   const openingConfig = useMemo<PanGestureConfig>(
     () => ({
       onTouchesDown: (event) => {
@@ -313,7 +341,7 @@ export function AppDrawerShell({ children }: PropsWithChildren) {
       if (pendingHref.current) return;
       if (!drawerOpenOnUI.get() || reducedMotion) {
         closeDrawer();
-        router.push(href);
+        navigate(href);
         return;
       }
       pendingHref.current = href;
@@ -327,6 +355,7 @@ export function AppDrawerShell({ children }: PropsWithChildren) {
       drawerProgress,
       drawerSpring,
       finishClosingAndNavigate,
+      navigate,
       navigatePending,
       reducedMotion,
     ],
@@ -335,13 +364,13 @@ export function AppDrawerShell({ children }: PropsWithChildren) {
   const selectServerAndClose = useCallback(
     (serverId: string) => {
       if (!drawerOpenOnUI.get()) {
-        selectServer(serverId);
+        changeServer(serverId);
         return;
       }
       pendingServerId.current = serverId;
       closeDrawer();
     },
-    [closeDrawer, drawerOpenOnUI, selectServer],
+    [changeServer, closeDrawer, drawerOpenOnUI],
   );
 
   const contextValue = useMemo(
@@ -365,7 +394,6 @@ export function AppDrawerShell({ children }: PropsWithChildren) {
                 {
                   bottom: 0,
                   left: 0,
-                  paddingBottom: Math.max(insets.bottom, 12),
                   paddingLeft: drawerSideInset,
                   position: "absolute",
                   top: 0,
@@ -379,10 +407,12 @@ export function AppDrawerShell({ children }: PropsWithChildren) {
             >
               <ServerDrawerContent
                 activeServerId={activeServerId}
+                selectedPage={selectedPage}
                 muted={muted}
                 open={drawerSettled}
                 servers={servers}
                 session={session}
+                bottomInset={insets.bottom}
                 sideInset={drawerSideInset}
                 topInset={insets.top}
                 onNavigate={navigateAfterClosing}
