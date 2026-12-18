@@ -13,6 +13,7 @@ import {
   mobileSearchMatchParts,
   mobileSearchSnippet,
 } from "@/features/search/model/mobile-search";
+import { pushFromAgentList } from "@/features/servers/model/drawer-navigation";
 import type { MobileAgent } from "@/features/workspace/context/mobile-workspace-context";
 import { formatUpdatedAt } from "@/shared/lib/format-updated-at";
 import { haptics } from "@/shared/lib/haptics";
@@ -188,9 +189,9 @@ function openSetting(id: MobileSearchSettingId, serverId: string) {
     case "serverMembers":
       return router.push({ pathname: "/server-settings/members", params: { serverId } });
     case "serverRoutines":
-      return router.push({ pathname: "/server-routines", params: { serverId } });
+      return pushFromAgentList({ pathname: "/server-routines", params: { serverId } });
     case "serverUsage":
-      return router.push({ pathname: "/server-usage", params: { serverId } });
+      return pushFromAgentList({ pathname: "/server-usage", params: { serverId } });
   }
 }
 

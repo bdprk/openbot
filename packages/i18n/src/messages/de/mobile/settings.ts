@@ -22,6 +22,9 @@ export const messages = {
   "mobile.settings.about.privacy": "Datenschutzerklärung",
   "mobile.settings.home.profile": "Profil",
   "mobile.settings.home.preferences": "Einstellungen",
+  "mobile.settings.home.drawerSwipe": "Zurückwischen öffnet die Seitenleiste",
+  "mobile.settings.home.drawerSwipeFooter":
+    "Ist diese Option aus, kommst du durch Zurückwischen in einem Haupttab zu „Agenten“ zurück.",
   "mobile.settings.home.about": "Über OpenBot",
   "mobile.settings.home.support": "Support",
   "mobile.settings.home.supportHint": "Hilfe erhalten und ein Supportprotokoll speichern",

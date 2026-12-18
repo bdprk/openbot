@@ -22,6 +22,9 @@ export const messages = {
   "mobile.settings.about.privacy": "Privacybeleid",
   "mobile.settings.home.profile": "Profiel",
   "mobile.settings.home.preferences": "Voorkeuren",
+  "mobile.settings.home.drawerSwipe": "Veeg terug om de zijbalk te openen",
+  "mobile.settings.home.drawerSwipeFooter":
+    "Als dit uitstaat, ga je terug naar Agents wanneer je op een hoofdtabblad terugveegt.",
   "mobile.settings.home.about": "Over OpenBot",
   "mobile.settings.home.support": "Ondersteuning",
   "mobile.settings.home.supportHint": "Krijg hulp en sla een ondersteuningslog op",

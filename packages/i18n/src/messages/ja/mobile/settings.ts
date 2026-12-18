@@ -22,6 +22,9 @@ export const messages = {
   "mobile.settings.about.privacy": "プライバシーポリシー",
   "mobile.settings.home.profile": "プロフィール",
   "mobile.settings.home.preferences": "環境設定",
+  "mobile.settings.home.drawerSwipe": "戻るスワイプでサイドバーを開く",
+  "mobile.settings.home.drawerSwipeFooter":
+    "オフにすると、メインタブで戻るスワイプをしたときにエージェント一覧に戻ります。",
   "mobile.settings.home.about": "OpenBot について",
   "mobile.settings.home.support": "サポート",
   "mobile.settings.home.supportHint": "ヘルプとサポートログの保存",

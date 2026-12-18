@@ -22,6 +22,9 @@ export const messages = {
   "mobile.settings.about.privacy": "개인정보 처리방침",
   "mobile.settings.home.profile": "프로필",
   "mobile.settings.home.preferences": "환경설정",
+  "mobile.settings.home.drawerSwipe": "뒤로 스와이프하여 사이드바 열기",
+  "mobile.settings.home.drawerSwipeFooter":
+    "이 옵션을 끄면 기본 탭에서 뒤로 스와이프할 때 에이전트 목록으로 돌아갑니다.",
   "mobile.settings.home.about": "OpenBot 정보",
   "mobile.settings.home.support": "지원",
   "mobile.settings.home.supportHint": "도움을 받고 지원 로그를 저장해요",

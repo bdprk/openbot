@@ -22,6 +22,9 @@ export const messages = {
   "mobile.settings.about.privacy": "سياسة الخصوصية",
   "mobile.settings.home.profile": "الملف الشخصي",
   "mobile.settings.home.preferences": "التفضيلات",
+  "mobile.settings.home.drawerSwipe": "السحب للرجوع يفتح الشريط الجانبي",
+  "mobile.settings.home.drawerSwipeFooter":
+    "عند إيقاف هذا الخيار، يعيدك السحب للرجوع من علامة تبويب رئيسية إلى «الوكلاء».",
   "mobile.settings.home.about": "حول OpenBot",
   "mobile.settings.home.support": "الدعم",
   "mobile.settings.home.supportHint": "احصل على المساعدة واحفظ سجل الدعم",

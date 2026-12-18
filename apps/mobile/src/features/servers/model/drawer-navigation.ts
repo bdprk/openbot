@@ -1,5 +1,6 @@
-import type { Href } from "expo-router";
+import { type Href, router } from "expo-router";
 import type { Route } from "expo-router/react-navigation";
+import { isIOS } from "@/shared/lib/platform";
 
 export const DRAWER_PAGES = {
   tasks: "/server-tasks",
@@ -21,6 +22,12 @@ export function isDrawerPage(pathname: string, params?: Route<string>["params"])
 function drawerPath(href: Href): string {
   if (typeof href === "string") return href;
   return href.pathname;
+}
+
+export function pushFromAgentList(href: Href): void {
+  const params = typeof href === "string" ? undefined : href.params;
+  if (isIOS && isDrawerPage(drawerPath(href), params) && router.canDismiss()) router.dismissAll();
+  router.push(href);
 }
 
 export function drawerNavigation(pathname: string, params: Route<string>["params"], href: Href) {

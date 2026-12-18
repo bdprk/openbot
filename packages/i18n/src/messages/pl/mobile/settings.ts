@@ -22,6 +22,9 @@ export const messages = {
   "mobile.settings.about.privacy": "Polityka prywatności",
   "mobile.settings.home.profile": "Profil",
   "mobile.settings.home.preferences": "Preferencje",
+  "mobile.settings.home.drawerSwipe": "Gest cofania otwiera pasek boczny",
+  "mobile.settings.home.drawerSwipeFooter":
+    "Gdy wyłączysz tę opcję, gest cofania na głównej karcie przeniesie Cię do listy agentów.",
   "mobile.settings.home.about": "O OpenBot",
   "mobile.settings.home.support": "Pomoc",
   "mobile.settings.home.supportHint": "Uzyskaj pomoc i zapisz dziennik pomocy",

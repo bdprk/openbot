@@ -21,6 +21,8 @@ export const messages = defineMessages("mobile.settings", {
   "mobile.settings.about.privacy": "Privacy policy",
   "mobile.settings.home.profile": "Profile",
   "mobile.settings.home.preferences": "Preferences",
+  "mobile.settings.home.drawerSwipe": "Swipe back to open sidebar",
+  "mobile.settings.home.drawerSwipeFooter": "When this is off, swiping back from a main tab returns you to Agents.",
   "mobile.settings.home.about": "About OpenBot",
   "mobile.settings.home.support": "Support",
   "mobile.settings.home.supportHint": "Get help and save a support log",

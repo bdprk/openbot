@@ -35,14 +35,15 @@ import { useMobileSession } from "@/features/auth/context/mobile-session-context
 import { drawerPerfProbe, UiFrameMeter } from "@/features/screen-metrics/drawer-perf-probe";
 import { AppDrawerShownOnUIContext } from "@/features/servers/components/app-drawer-activity";
 import { ServerDrawerContent } from "@/features/servers/components/server-drawer-content";
-import { drawerNavigation, isDrawerPage } from "@/features/servers/model/drawer-navigation";
+import { drawerNavigation, isDrawerPage, pushFromAgentList } from "@/features/servers/model/drawer-navigation";
+import { useDrawerSwipePreference } from "@/features/settings/model/drawer-swipe";
 import {
   useMobileWorkspaceActions,
   useMobileWorkspaceSelector,
 } from "@/features/workspace/context/mobile-workspace-context";
 import { haptics } from "@/shared/lib/haptics";
 import { useReducedMotion } from "@/shared/lib/motion";
-import { isAndroid } from "@/shared/lib/platform";
+import { isAndroid, isIOS } from "@/shared/lib/platform";
 import { useText } from "@/shared/lib/text";
 import { END_X } from "@/shared/lib/text-direction";
 
@@ -50,6 +51,7 @@ interface AppDrawerContextValue {
   openDrawer: () => void;
   closeDrawer: () => void;
   openingGesture: PanGesture;
+  nativeBackEnabled: boolean;
   setOpeningBlocked: (blocked: boolean) => void;
 }
 
@@ -63,6 +65,10 @@ type DrawerPhase = "closed" | "moving" | "open";
 
 function triggerDrawerHaptic(): void {
   void haptics.impact();
+}
+
+function returnToAgents(): void {
+  router.dismissTo("/connected");
 }
 
 export function AppDrawerShell({ children }: PropsWithChildren) {
@@ -113,7 +119,7 @@ export function AppDrawerShell({ children }: PropsWithChildren) {
   const changeServer = useCallback(
     (serverId: string) => {
       selectServer(serverId);
-      if (drawerPage && pageServerId !== serverId) router.dismissTo("/connected");
+      if (drawerPage && pageServerId !== serverId) returnToAgents();
     },
     [drawerPage, pageServerId, selectServer],
   );
@@ -145,7 +151,8 @@ export function AppDrawerShell({ children }: PropsWithChildren) {
   const navigate = useCallback(
     (href: Href) => {
       const action = drawerNavigation(pathname, params, href);
-      if (action) router[action](href);
+      if (action === "push") pushFromAgentList(href);
+      else if (action) router[action](href);
     },
     [params, pathname],
   );
@@ -216,25 +223,31 @@ export function AppDrawerShell({ children }: PropsWithChildren) {
     },
   );
 
-  const openingEnabled = useSharedValue(false);
+  const swipeOpensDrawer = useDrawerSwipePreference((state) => state.enabled);
   const [openingBlocked, setOpeningBlocked] = useState(false);
+  const nativeBackEnabled = isIOS && !swipeOpensDrawer && !openingBlocked;
+  const swipeTarget = useSharedValue<"sidebar" | "agents" | null>(null);
   useEffect(() => {
-    openingEnabled.set(!openingBlocked && (pathname === "/connected" || drawerPage));
-  }, [drawerPage, openingBlocked, openingEnabled, pathname]);
+    if (openingBlocked) swipeTarget.set(null);
+    else if (pathname === "/connected") swipeTarget.set("sidebar");
+    else if (!drawerPage || nativeBackEnabled) swipeTarget.set(null);
+    else swipeTarget.set(swipeOpensDrawer ? "sidebar" : "agents");
+  }, [drawerPage, nativeBackEnabled, openingBlocked, pathname, swipeOpensDrawer, swipeTarget]);
   useEffect(() => {
     if (!isAndroid || !session || (!drawerOpen && (!drawerPage || openingBlocked))) return;
     const back = BackHandler.addEventListener("hardwareBackPress", () => {
       if (drawerOpen) closeDrawer();
-      else openDrawer();
+      else if (swipeOpensDrawer) openDrawer();
+      else returnToAgents();
       return true;
     });
     return () => back.remove();
-  }, [closeDrawer, drawerOpen, drawerPage, openDrawer, openingBlocked, session]);
+  }, [closeDrawer, drawerOpen, drawerPage, openDrawer, openingBlocked, session, swipeOpensDrawer]);
   const openingConfig = useMemo<PanGestureConfig>(
     () => ({
       onTouchesDown: (event) => {
         "worklet";
-        if (!openingEnabled.get() || drawerOpenOnUI.get()) GestureStateManager.fail(event.handlerTag);
+        if (!swipeTarget.get() || drawerOpenOnUI.get()) GestureStateManager.fail(event.handlerTag);
       },
       activeOffsetX: 12 * END_X,
       failOffsetX: -10 * END_X,
@@ -245,13 +258,20 @@ export function AppDrawerShell({ children }: PropsWithChildren) {
       },
       onUpdate: (event) => {
         "worklet";
+        if (swipeTarget.get() !== "sidebar") return;
         drawerProgress.set(Math.min(1, Math.max(0, dragStart.get() + (event.translationX * END_X) / drawerWidth)));
       },
       onDeactivate: (event) => {
         "worklet";
         const velocity = (event.velocityX * END_X) / drawerWidth;
-        const projected = drawerProgress.get() + velocity / 6;
-        const shouldOpen = !event.canceled && projected > 0.45;
+        const target = swipeTarget.get();
+        const progress = target === "agents" ? (event.translationX * END_X) / drawerWidth : drawerProgress.get();
+        const completed = !event.canceled && progress + velocity / 6 > 0.45;
+        if (target === "agents") {
+          if (completed) scheduleOnRN(returnToAgents);
+          return;
+        }
+        const shouldOpen = target === "sidebar" && completed;
         if (shouldOpen) {
           drawerOpenOnUI.set(true);
           scheduleOnRN(triggerDrawerHaptic);
@@ -270,7 +290,7 @@ export function AppDrawerShell({ children }: PropsWithChildren) {
       drawerSpring,
       drawerWidth,
       finishOpening,
-      openingEnabled,
+      swipeTarget,
     ],
   );
   const openingGesture = usePanGesture(openingConfig);
@@ -374,8 +394,8 @@ export function AppDrawerShell({ children }: PropsWithChildren) {
   );
 
   const contextValue = useMemo(
-    () => ({ closeDrawer, openDrawer, openingGesture, setOpeningBlocked }),
-    [closeDrawer, openDrawer, openingGesture],
+    () => ({ closeDrawer, openDrawer, openingGesture, nativeBackEnabled, setOpeningBlocked }),
+    [closeDrawer, nativeBackEnabled, openDrawer, openingGesture],
   );
   useEffect(() => drawerPerfProbe?.attach({ open: openDrawer, close: closeDrawer }), [openDrawer, closeDrawer]);
 

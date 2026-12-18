@@ -22,6 +22,9 @@ export const messages = {
   "mobile.settings.about.privacy": "Gizlilik bildirimi",
   "mobile.settings.home.profile": "Profilim",
   "mobile.settings.home.preferences": "Seçenekler",
+  "mobile.settings.home.drawerSwipe": "Geri kaydırınca kenar çubuğunu aç",
+  "mobile.settings.home.drawerSwipeFooter":
+    "Bu seçenek kapalıyken ana sekmelerden birinde geri kaydırdığınızda Ajanlar ekranına dönersiniz.",
   "mobile.settings.home.about": "OpenBot hakkında",
   "mobile.settings.home.support": "Destek",
   "mobile.settings.home.supportHint": "Yardım alın ve destek günlüğünü kaydedin",

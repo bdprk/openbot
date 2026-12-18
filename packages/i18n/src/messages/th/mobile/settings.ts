@@ -20,6 +20,8 @@ export const messages = {
   "mobile.settings.about.privacy": "นโยบายความเป็นส่วนตัว",
   "mobile.settings.home.profile": "โปรไฟล์",
   "mobile.settings.home.preferences": "ค่ากำหนด",
+  "mobile.settings.home.drawerSwipe": "ปัดย้อนกลับเพื่อเปิดแถบด้านข้าง",
+  "mobile.settings.home.drawerSwipeFooter": "เมื่อปิดตัวเลือกนี้ การปัดย้อนกลับจากแท็บหลักจะพาคุณกลับไปที่รายการเอเจนต์",
   "mobile.settings.home.about": "เกี่ยวกับ OpenBot",
   "mobile.settings.home.support": "ฝ่ายสนับสนุน",
   "mobile.settings.home.supportHint": "รับความช่วยเหลือและบันทึกล็อกสำหรับฝ่ายสนับสนุน",

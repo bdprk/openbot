@@ -189,10 +189,11 @@ function AuthenticatedStack() {
       sheetAllowedDetents,
       sheetGrabberVisible: true,
     }) as const;
-  const { closeDrawer, openDrawer } = useAppDrawer();
+  const { closeDrawer, openDrawer, nativeBackEnabled } = useAppDrawer();
   const drawerLabel = t("mobile.agent.home.openServers");
   const drawerOptions = {
-    gestureEnabled: false,
+    gestureEnabled: nativeBackEnabled,
+    fullScreenGestureEnabled: nativeBackEnabled,
     headerBackVisible: false,
     ...(isIOS
       ? {

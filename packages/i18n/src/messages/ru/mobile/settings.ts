@@ -22,6 +22,9 @@ export const messages = {
   "mobile.settings.about.privacy": "Политика приватности",
   "mobile.settings.home.profile": "Профиль",
   "mobile.settings.home.preferences": "Предпочтения",
+  "mobile.settings.home.drawerSwipe": "Свайп назад открывает боковую панель",
+  "mobile.settings.home.drawerSwipeFooter":
+    "Если отключить эту настройку, свайп назад на основной вкладке вернёт вас к списку агентов.",
   "mobile.settings.home.about": "О приложении OpenBot",
   "mobile.settings.home.support": "Помощь",
   "mobile.settings.home.supportHint": "Получите помощь и сохраните журнал поддержки",

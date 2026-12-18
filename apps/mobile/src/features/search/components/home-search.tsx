@@ -48,6 +48,7 @@ import { MobileSearchResults, SearchCaption } from "@/features/search/components
 import { setHomeSearchOpener } from "@/features/search/model/home-search-request";
 import { useAppDrawer } from "@/features/servers/components/app-drawer-shell";
 import { TaskListRow } from "@/features/servers/components/task-list-row";
+import { pushFromAgentList } from "@/features/servers/model/drawer-navigation";
 import { taskStartId } from "@/features/servers/model/task-start-id";
 import { useServerTasks } from "@/features/servers/model/use-server-tasks";
 import {
@@ -978,7 +979,7 @@ function HomeSearchIdle({ onLeave, canUseTasks }: { onLeave: () => void; canUseT
             shortcut={shortcut}
             onPress={() => {
               onLeave();
-              router.push(shortcut.href);
+              pushFromAgentList(shortcut.href);
             }}
           />
         ))}

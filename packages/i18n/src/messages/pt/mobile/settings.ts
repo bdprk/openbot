@@ -22,6 +22,9 @@ export const messages = {
   "mobile.settings.about.privacy": "Política de Privacidade",
   "mobile.settings.home.profile": "Perfil",
   "mobile.settings.home.preferences": "Preferências",
+  "mobile.settings.home.drawerSwipe": "Deslize para abrir a barra lateral",
+  "mobile.settings.home.drawerSwipeFooter":
+    "Se você desativar esta opção, deslizar para voltar em uma aba principal levará você à lista de agentes.",
   "mobile.settings.home.about": "Sobre o OpenBot",
   "mobile.settings.home.support": "Suporte",
   "mobile.settings.home.supportHint": "Obter ajuda e salvar um registro de suporte",

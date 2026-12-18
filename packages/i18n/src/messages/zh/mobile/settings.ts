@@ -20,6 +20,8 @@ export const messages = {
   "mobile.settings.about.privacy": "隐私政策",
   "mobile.settings.home.profile": "我的资料",
   "mobile.settings.home.preferences": "偏好",
+  "mobile.settings.home.drawerSwipe": "侧滑返回时打开侧边栏",
+  "mobile.settings.home.drawerSwipeFooter": "关闭后，在主标签页侧滑返回时会回到助手列表。",
   "mobile.settings.home.about": "关于 OpenBot",
   "mobile.settings.home.support": "支持与帮助",
   "mobile.settings.home.supportHint": "寻求帮助，并保存支持日志",
