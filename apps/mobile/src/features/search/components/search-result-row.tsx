@@ -13,7 +13,7 @@ import {
   mobileSearchMatchParts,
   mobileSearchSnippet,
 } from "@/features/search/model/mobile-search";
-import { pushFromAgentList } from "@/features/servers/model/drawer-navigation";
+import { usePushFromAgentList } from "@/features/servers/model/drawer-navigation";
 import type { MobileAgent } from "@/features/workspace/context/mobile-workspace-context";
 import { formatUpdatedAt } from "@/shared/lib/format-updated-at";
 import { haptics } from "@/shared/lib/haptics";
@@ -157,7 +157,7 @@ const SETTING_ICON = {
   serverUsage: ChartArea,
 } as const satisfies Record<MobileSearchSettingId, OpenBotIcon>;
 
-function openSetting(id: MobileSearchSettingId, serverId: string) {
+function openSetting(id: MobileSearchSettingId, serverId: string, pushFromAgentList: typeof router.push) {
   switch (id) {
     case "profile":
       return router.push("/settings/profile");
@@ -218,6 +218,7 @@ export function MobileSearchResultRow({
   onLeave: () => void;
 }) {
   const { t, format } = useText();
+  const pushFromAgentList = usePushFromAgentList();
   const pane = useChatListPane();
   const openChat = (agentId: string, messageId?: string) => {
     onLeave();
@@ -316,7 +317,7 @@ export function MobileSearchResultRow({
           query={query}
           onPress={() => {
             onLeave();
-            openSetting(setting.id, serverId);
+            openSetting(setting.id, serverId, pushFromAgentList);
           }}
         />
       );

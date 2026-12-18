@@ -48,7 +48,7 @@ import { MobileSearchResults, SearchCaption } from "@/features/search/components
 import { setHomeSearchOpener } from "@/features/search/model/home-search-request";
 import { useAppDrawer } from "@/features/servers/components/app-drawer-shell";
 import { TaskListRow } from "@/features/servers/components/task-list-row";
-import { pushFromAgentList } from "@/features/servers/model/drawer-navigation";
+import { usePushFromAgentList } from "@/features/servers/model/drawer-navigation";
 import { taskStartId } from "@/features/servers/model/task-start-id";
 import { useServerTasks } from "@/features/servers/model/use-server-tasks";
 import {
@@ -894,6 +894,7 @@ interface Shortcut {
 }
 
 function HomeSearchIdle({ onLeave, canUseTasks }: { onLeave: () => void; canUseTasks: boolean }) {
+  const pushFromAgentList = usePushFromAgentList();
   const { t } = useText();
   const pane = useChatListPane();
   const serverId = useMobileWorkspaceSelector((current) => current.activeServer.id);

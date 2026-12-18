@@ -33,7 +33,7 @@ import { routinesPerfProbe } from "@/features/screen-metrics/routines-perf-probe
 import { screenOpenProbe } from "@/features/screen-metrics/screen-open-probe";
 import { requestHomeSearch } from "@/features/search/model/home-search-request";
 import { AppDrawerShell, useAppDrawer } from "@/features/servers/components/app-drawer-shell";
-import { isDrawerPage } from "@/features/servers/model/drawer-navigation";
+import { drawerRoutePath, isDrawerPage } from "@/features/servers/model/drawer-navigation";
 import { FollowUpSync } from "@/features/servers/model/use-follow-ups";
 import { useMcpSignInReturns } from "@/features/servers/model/use-mcp-sign-in-returns";
 import { watchAndroidShares } from "@/features/share/model/android-share-watch";
@@ -470,7 +470,7 @@ function AuthenticatedStack() {
       <ExtensionSignInOpener />
       <Stack
         screenOptions={(props) => ({
-          ...(isDrawerPage(`/${props.route.name.replace(/\/index$/, "")}`, props.route.params)
+          ...(isDrawerPage(drawerRoutePath(props.route.name), props.route.params)
             ? drawerOptions
             : androidBackOptions(props, { glass: true })),
           headerBackButtonDisplayMode: "minimal",

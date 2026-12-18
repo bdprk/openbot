@@ -1,5 +1,5 @@
 import { BlurView } from "expo-blur";
-import { type Href, router, useGlobalSearchParams, usePathname } from "expo-router";
+import { type Href, router, useGlobalSearchParams, useNavigationContainerRef, usePathname } from "expo-router";
 import { useThemeColor } from "heroui-native/hooks";
 import {
   createContext,
@@ -35,7 +35,13 @@ import { useMobileSession } from "@/features/auth/context/mobile-session-context
 import { drawerPerfProbe, UiFrameMeter } from "@/features/screen-metrics/drawer-perf-probe";
 import { AppDrawerShownOnUIContext } from "@/features/servers/components/app-drawer-activity";
 import { ServerDrawerContent } from "@/features/servers/components/server-drawer-content";
-import { drawerNavigation, isDrawerPage, pushFromAgentList } from "@/features/servers/model/drawer-navigation";
+import {
+  activeAppStack,
+  drawerNavigation,
+  drawerRoutePath,
+  isDrawerPage,
+  usePushFromAgentList,
+} from "@/features/servers/model/drawer-navigation";
 import { useDrawerSwipePreference } from "@/features/settings/model/drawer-swipe";
 import {
   useMobileWorkspaceActions,
@@ -148,13 +154,29 @@ export function AppDrawerShell({ children }: PropsWithChildren) {
     [commitDrawerState, drawerOpenOnUI, selectPendingServer],
   );
 
+  const navigation = useNavigationContainerRef();
+  const closeServerPage = useCallback(
+    (serverId: string) => {
+      const stack = activeAppStack(navigation.current?.getRootState());
+      const route = stack?.routes[stack.index];
+      if (
+        route?.params &&
+        "serverId" in route.params &&
+        route.params.serverId === serverId &&
+        isDrawerPage(drawerRoutePath(route.name), route.params)
+      )
+        returnToAgents();
+    },
+    [navigation],
+  );
+  const pushFromAgentList = usePushFromAgentList();
   const navigate = useCallback(
     (href: Href) => {
       const action = drawerNavigation(pathname, params, href);
       if (action === "push") pushFromAgentList(href);
       else if (action) router[action](href);
     },
-    [params, pathname],
+    [params, pathname, pushFromAgentList],
   );
   const pendingHref = useRef<Href | null>(null);
   const navigatePendingHref = useCallback(() => {
@@ -436,6 +458,7 @@ export function AppDrawerShell({ children }: PropsWithChildren) {
                 sideInset={drawerSideInset}
                 topInset={insets.top}
                 onNavigate={navigateAfterClosing}
+                onServerUnavailable={closeServerPage}
                 onLeave={leaveServer}
                 onRemove={removeServer}
                 onDelete={deleteLocalServer}

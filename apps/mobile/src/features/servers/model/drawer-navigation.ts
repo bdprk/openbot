@@ -1,5 +1,6 @@
-import { type Href, router } from "expo-router";
-import type { Route } from "expo-router/react-navigation";
+import { type Href, router, useNavigationContainerRef } from "expo-router";
+import { CommonActions, type NavigationState, type Route } from "expo-router/react-navigation";
+import { useCallback } from "react";
 import { isIOS } from "@/shared/lib/platform";
 
 export const DRAWER_PAGES = {
@@ -24,10 +25,37 @@ function drawerPath(href: Href): string {
   return href.pathname;
 }
 
-export function pushFromAgentList(href: Href): void {
-  const params = typeof href === "string" ? undefined : href.params;
-  if (isIOS && isDrawerPage(drawerPath(href), params) && router.canDismiss()) router.dismissAll();
-  router.push(href);
+export function drawerRoutePath(name: string): string {
+  return `/${name.replace(/\/index$/, "")}`;
+}
+
+export function activeAppStack(root: NavigationState | undefined) {
+  const app = root?.routes[root.index];
+  return app?.name === "(app)" && app.state?.stale === false ? app.state : undefined;
+}
+
+export function usePushFromAgentList() {
+  const navigation = useNavigationContainerRef();
+  return useCallback(
+    (href: Href) => {
+      const params = typeof href === "string" ? undefined : href.params;
+      const path = drawerPath(href);
+      if (isIOS && isDrawerPage(path, params)) {
+        const stack = activeAppStack(navigation.current?.getRootState());
+        if (stack && stack.index > 0) {
+          const agents = stack.routes.find((route) => route.name === "connected");
+          const name = stack.routeNames.find((route) => drawerRoutePath(route) === path);
+          if (agents && name) {
+            const reset = CommonActions.reset({ ...stack, index: 1, routes: [agents, { name, params }] });
+            navigation.dispatch({ ...reset, target: stack.key });
+            return;
+          }
+        }
+      }
+      router.push(href);
+    },
+    [navigation],
+  );
 }
 
 export function drawerNavigation(pathname: string, params: Route<string>["params"], href: Href) {

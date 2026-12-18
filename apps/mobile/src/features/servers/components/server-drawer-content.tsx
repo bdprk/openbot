@@ -107,6 +107,7 @@ interface ServerDrawerContentProps {
   sideInset: number;
   topInset: number;
   onNavigate: (href: Href) => void;
+  onServerUnavailable: (serverId: string) => void;
   onLeave: (serverId: string) => Promise<void>;
   onRemove: (serverId: string) => Promise<void>;
   onDelete: (serverId: string) => Promise<void>;
@@ -175,6 +176,7 @@ export const ServerDrawerContent = memo(function ServerDrawerContent({
   sideInset,
   topInset,
   onNavigate,
+  onServerUnavailable,
   onLeave,
   onRemove,
   onDelete,
@@ -273,6 +275,7 @@ export const ServerDrawerContent = memo(function ServerDrawerContent({
     exiting.current = true;
     try {
       await (exit === "leave" ? onLeave : exit === "remove" ? onRemove : onDelete)(server.id);
+      onServerUnavailable(server.id);
       void haptics.notification("success");
     } catch (error) {
       const text = currentText();
@@ -292,6 +295,7 @@ export const ServerDrawerContent = memo(function ServerDrawerContent({
     exiting.current = true;
     try {
       await onSetHidden(server.id, visibility === "hide");
+      if (visibility === "hide") onServerUnavailable(server.id);
       void haptics.notification("success");
     } catch (error) {
       const text = currentText();
