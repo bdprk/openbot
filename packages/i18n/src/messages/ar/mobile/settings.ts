@@ -22,9 +22,6 @@ export const messages = {
   "mobile.settings.about.privacy": "سياسة الخصوصية",
   "mobile.settings.home.profile": "الملف الشخصي",
   "mobile.settings.home.preferences": "التفضيلات",
-  "mobile.settings.home.drawerSwipe": "السحب للرجوع يفتح الشريط الجانبي",
-  "mobile.settings.home.drawerSwipeFooter":
-    "عند إيقاف هذا الخيار، يعيدك السحب للرجوع من علامة تبويب رئيسية إلى «الوكلاء».",
   "mobile.settings.home.about": "حول OpenBot",
   "mobile.settings.home.support": "الدعم",
   "mobile.settings.home.supportHint": "احصل على المساعدة واحفظ سجل الدعم",
@@ -221,6 +218,10 @@ export const messages = {
   "mobile.settings.appearance.fullVisuals": "إظهار المعاينات المرئية كاملة",
   "mobile.settings.appearance.fullVisualsFooter":
     "يظهر العرض المرئي من الوكيل في الدردشة بارتفاعه الكامل. عند إيقاف هذا الخيار، يُقص العرض الطويل، ويمكنك النقر عليه لرؤيته كاملًا.",
+  "mobile.settings.gestures.title": "الإيماءات",
+  "mobile.settings.gestures.drawerSwipe": "السحب للرجوع يفتح الشريط الجانبي",
+  "mobile.settings.gestures.drawerSwipeFooter":
+    "عند إيقاف هذا الخيار، يعيدك السحب للرجوع من علامة تبويب رئيسية إلى «الوكلاء».",
   "mobile.settings.animations.title": "الحركات",
   "mobile.settings.animations.fullMotion": "حركة كاملة",
   "mobile.settings.animations.reduced": "مخفّضة",

@@ -20,8 +20,6 @@ export const messages = {
   "mobile.settings.about.privacy": "นโยบายความเป็นส่วนตัว",
   "mobile.settings.home.profile": "โปรไฟล์",
   "mobile.settings.home.preferences": "ค่ากำหนด",
-  "mobile.settings.home.drawerSwipe": "ปัดย้อนกลับเพื่อเปิดแถบด้านข้าง",
-  "mobile.settings.home.drawerSwipeFooter": "เมื่อปิดตัวเลือกนี้ การปัดย้อนกลับจากแท็บหลักจะพาคุณกลับไปที่รายการเอเจนต์",
   "mobile.settings.home.about": "เกี่ยวกับ OpenBot",
   "mobile.settings.home.support": "ฝ่ายสนับสนุน",
   "mobile.settings.home.supportHint": "รับความช่วยเหลือและบันทึกล็อกสำหรับฝ่ายสนับสนุน",
@@ -275,6 +273,9 @@ export const messages = {
   "mobile.settings.appearance.fullVisuals": "แสดงตัวอย่างภาพแบบเต็ม",
   "mobile.settings.appearance.fullVisualsFooter":
     "ภาพจากเอเจนต์จะแสดงเต็มความสูงในแชท เมื่อปิด ภาพที่สูงจะถูกตัด และคุณแตะเพื่อดูทั้งหมดได้",
+  "mobile.settings.gestures.title": "ท่าทางสัมผัส",
+  "mobile.settings.gestures.drawerSwipe": "ปัดย้อนกลับเพื่อเปิดแถบด้านข้าง",
+  "mobile.settings.gestures.drawerSwipeFooter": "เมื่อปิดตัวเลือกนี้ การปัดย้อนกลับจากแท็บหลักจะพาคุณกลับไปที่รายการเอเจนต์",
   "mobile.settings.animations.title": "ภาพเคลื่อนไหว",
   "mobile.settings.animations.fullMotion": "เคลื่อนไหวเต็มรูปแบบ",
   "mobile.settings.animations.reduced": "ลดการเคลื่อนไหว",

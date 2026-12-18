@@ -27,6 +27,7 @@ import {
   File as FileIcon,
   FileImage,
   FileText,
+  Hand,
   Info,
   Languages,
   LifeBuoy,
@@ -139,6 +140,7 @@ const SETTING_ICON = {
   sessions: MonitorSmartphone,
   appearance: Palette,
   animations: Sparkles,
+  gestures: Hand,
   language: Languages,
   haptics: Vibrate,
   notifications: Bell,
@@ -165,6 +167,8 @@ function openSetting(id: MobileSearchSettingId, serverId: string) {
       return router.push("/settings/appearance");
     case "animations":
       return router.push("/settings/animations");
+    case "gestures":
+      return router.push("/settings/gestures");
     case "language":
       return router.push("/settings/language");
     case "haptics":

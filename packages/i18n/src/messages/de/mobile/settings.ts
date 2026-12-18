@@ -22,9 +22,6 @@ export const messages = {
   "mobile.settings.about.privacy": "Datenschutzerklärung",
   "mobile.settings.home.profile": "Profil",
   "mobile.settings.home.preferences": "Einstellungen",
-  "mobile.settings.home.drawerSwipe": "Zurückwischen öffnet die Seitenleiste",
-  "mobile.settings.home.drawerSwipeFooter":
-    "Ist diese Option aus, kommst du durch Zurückwischen in einem Haupttab zu „Agenten“ zurück.",
   "mobile.settings.home.about": "Über OpenBot",
   "mobile.settings.home.support": "Support",
   "mobile.settings.home.supportHint": "Hilfe erhalten und ein Supportprotokoll speichern",
@@ -198,6 +195,10 @@ export const messages = {
   "mobile.settings.appearance.fullVisuals": "Ganze visuelle Vorschauen zeigen",
   "mobile.settings.appearance.fullVisualsFooter":
     "Ein Visual eines Agenten erscheint im Chat in voller Höhe. Wenn dies aus ist, wird ein hohes Visual abgeschnitten. Tippe darauf, um alles zu sehen.",
+  "mobile.settings.gestures.title": "Gesten",
+  "mobile.settings.gestures.drawerSwipe": "Zurückwischen öffnet die Seitenleiste",
+  "mobile.settings.gestures.drawerSwipeFooter":
+    "Ist diese Option aus, kommst du durch Zurückwischen in einem Haupttab zu „Agenten“ zurück.",
   "mobile.settings.animations.title": "Animationen",
   "mobile.settings.animations.fullMotion": "Volle Bewegung",
   "mobile.settings.animations.reduced": "Reduziert",

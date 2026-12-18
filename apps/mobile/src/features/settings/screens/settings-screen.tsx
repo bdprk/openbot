@@ -2,28 +2,25 @@ import { primaryCreditServer } from "@openbot/contracts/credits";
 import { router, useFocusEffect } from "expo-router";
 import { Typography } from "heroui-native";
 import { useCallback } from "react";
-import { useUniwind } from "uniwind";
 import { mobileUserName } from "@/features/auth/api/mobile-user-name";
 import { useMobileSession } from "@/features/auth/context/mobile-session-context";
 import { useFollowUpServers } from "@/features/servers/model/use-follow-ups";
 import { CreditStar } from "@/features/settings/components/credit-star";
 import { SettingsContent, SettingsRow, SettingsSection } from "@/features/settings/components/settings-content";
-import { SettingsSwitch } from "@/features/settings/components/settings-controls";
 import { RowIcon } from "@/features/settings/components/settings-row-icon";
 import { useBillingState } from "@/features/settings/model/billing";
 import { serverCreditHint, useCreditsState } from "@/features/settings/model/credits";
-import { saveDrawerSwipePreference, useDrawerSwipePreference } from "@/features/settings/model/drawer-swipe";
 import { shortcutsSupported } from "@/features/shortcuts/shortcuts-native";
 import { useSavedCustomWidgets } from "@/features/widgets/model/custom-widget-cache";
 import { useMobileWorkspaceSelector } from "@/features/workspace/context/mobile-workspace-context";
 import { ProfileAvatar } from "@/shared/components/profile-avatar";
 import { useRefreshedMobileFeature } from "@/shared/lib/mobile-features";
-import { useSaveFailure } from "@/shared/lib/save-failure";
 import { useText } from "@/shared/lib/text";
 import {
   Bell,
   CreditCard,
   Gift,
+  Hand,
   Info,
   Languages,
   Layers2,
@@ -33,7 +30,6 @@ import {
   MessagesSquare,
   Mic,
   Palette,
-  PanelLeft,
   Shield,
   Sparkles,
   SquareMenu,
@@ -48,9 +44,6 @@ export function SettingsScreen() {
   const { session } = useMobileSession();
   const text = useText();
   const { t, format } = text;
-  const { theme } = useUniwind();
-  const drawerSwipe = useDrawerSwipePreference();
-  const { failure, clear, fail } = useSaveFailure();
   const displayName = session ? mobileUserName(session.user) : t("mobile.settings.home.profile");
   const apiUrl = session?.apiUrl ?? "";
   const cloudServersOn = useRefreshedMobileFeature(apiUrl, "cloudServers");
@@ -126,34 +119,21 @@ export function SettingsScreen() {
           ) : null}
         </SettingsSection>
       ) : null}
-      <SettingsSection
-        title={t("mobile.settings.home.preferences")}
-        footer={t("mobile.settings.home.drawerSwipeFooter")}
-        failure={failure}
-      >
+      <SettingsSection title={t("mobile.settings.home.preferences")}>
         <SettingsRow leading={<RowIcon icon={Palette} />} onPress={() => router.push("/settings/appearance")}>
           <Typography.Paragraph>{t("mobile.settings.appearance.title")}</Typography.Paragraph>
         </SettingsRow>
         <SettingsRow leading={<RowIcon icon={WandSparkles} />} onPress={() => router.push("/settings/animations")}>
           <Typography.Paragraph>{t("mobile.settings.animations.title")}</Typography.Paragraph>
         </SettingsRow>
+        <SettingsRow leading={<RowIcon icon={Hand} />} onPress={() => router.push("/settings/gestures")}>
+          <Typography.Paragraph>{t("mobile.settings.gestures.title")}</Typography.Paragraph>
+        </SettingsRow>
         <SettingsRow leading={<RowIcon icon={Vibrate} />} onPress={() => router.push("/settings/haptics")}>
           <Typography.Paragraph>{t("mobile.settings.feedback.haptics")}</Typography.Paragraph>
         </SettingsRow>
         <SettingsRow leading={<RowIcon icon={Languages} />} onPress={() => router.push("/settings/language")}>
           <Typography.Paragraph>{t("mobile.settings.language.title")}</Typography.Paragraph>
-        </SettingsRow>
-        <SettingsRow leading={<RowIcon icon={PanelLeft} />}>
-          <SettingsSwitch
-            value={drawerSwipe.enabled}
-            disabled={!drawerSwipe.ready || drawerSwipe.saving}
-            label={t("mobile.settings.home.drawerSwipe")}
-            dark={theme === "dark"}
-            onValueChange={(enabled) => {
-              clear();
-              void saveDrawerSwipePreference(enabled).catch(fail);
-            }}
-          />
         </SettingsRow>
       </SettingsSection>
       <SettingsSection>

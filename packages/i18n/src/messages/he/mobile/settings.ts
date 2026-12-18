@@ -21,8 +21,6 @@ export const messages = {
   "mobile.settings.about.privacy": "מדיניות פרטיות",
   "mobile.settings.home.profile": "פרופיל",
   "mobile.settings.home.preferences": "העדפות",
-  "mobile.settings.home.drawerSwipe": "החלקה חזרה פותחת את סרגל הצד",
-  "mobile.settings.home.drawerSwipeFooter": "כשהאפשרות כבויה, החלקה חזרה מלשונית ראשית מחזירה אותך אל «סוכנים».",
   "mobile.settings.home.about": "אודות OpenBot",
   "mobile.settings.home.support": "תמיכה",
   "mobile.settings.home.supportHint": "קבלת עזרה ושמירת יומן תמיכה",
@@ -198,6 +196,9 @@ export const messages = {
   "mobile.settings.appearance.fullVisuals": "הצגת תצוגות חזותיות מלאות",
   "mobile.settings.appearance.fullVisualsFooter":
     "תצוגה חזותית של סוכן מוצגת בצ׳אט בגובה המלא שלה. כשהאפשרות כבויה, תצוגה גבוהה נחתכת, ואפשר להקיש עליה כדי לראות את כולה.",
+  "mobile.settings.gestures.title": "מחוות",
+  "mobile.settings.gestures.drawerSwipe": "החלקה חזרה פותחת את סרגל הצד",
+  "mobile.settings.gestures.drawerSwipeFooter": "כשהאפשרות כבויה, החלקה חזרה מלשונית ראשית מחזירה אותך אל «סוכנים».",
   "mobile.settings.animations.title": "אנימציות",
   "mobile.settings.animations.fullMotion": "תנועה מלאה",
   "mobile.settings.animations.reduced": "מופחתת",

@@ -21,8 +21,6 @@ export const messages = {
   "mobile.settings.about.privacy": "隱私政策",
   "mobile.settings.home.profile": "我的資料",
   "mobile.settings.home.preferences": "偏好",
-  "mobile.settings.home.drawerSwipe": "側滑返回時開啟側邊欄",
-  "mobile.settings.home.drawerSwipeFooter": "關閉後，在主分頁側滑返回時會回到助手清單。",
   "mobile.settings.home.about": "關於 OpenBot",
   "mobile.settings.home.support": "支援與幫助",
   "mobile.settings.home.supportHint": "尋求幫助，並儲存支援日誌",
@@ -187,6 +185,9 @@ export const messages = {
   "mobile.settings.appearance.fullVisuals": "完整顯示視覺化預覽",
   "mobile.settings.appearance.fullVisualsFooter":
     "智慧體的視覺化內容在聊天中按完整高度顯示。關閉時，較高的內容會被截斷，輕點即可檢視全部。",
+  "mobile.settings.gestures.title": "手勢",
+  "mobile.settings.gestures.drawerSwipe": "側滑返回時開啟側邊欄",
+  "mobile.settings.gestures.drawerSwipeFooter": "關閉後，在主分頁側滑返回時會回到助手清單。",
   "mobile.settings.animations.title": "動效",
   "mobile.settings.animations.fullMotion": "完整動態",
   "mobile.settings.animations.reduced": "減弱",

@@ -22,9 +22,6 @@ export const messages = {
   "mobile.settings.about.privacy": "Politique de confidentialité",
   "mobile.settings.home.profile": "Profil",
   "mobile.settings.home.preferences": "Préférences",
-  "mobile.settings.home.drawerSwipe": "Balayer pour ouvrir la barre latérale",
-  "mobile.settings.home.drawerSwipeFooter":
-    "Si cette option est désactivée, le geste de retour depuis un onglet principal vous ramène à la liste des agents.",
   "mobile.settings.home.about": "À propos d’OpenBot",
   "mobile.settings.home.support": "Assistance",
   "mobile.settings.home.supportHint": "Obtenir de l’aide et enregistrer un journal d’assistance",
@@ -198,6 +195,10 @@ export const messages = {
   "mobile.settings.appearance.fullVisuals": "Afficher les aperçus visuels en entier",
   "mobile.settings.appearance.fullVisualsFooter":
     "Un visuel d’un agent s’affiche dans le chat sur toute sa hauteur. Si cette option est désactivée, un visuel haut est coupé ; touchez-le pour le voir en entier.",
+  "mobile.settings.gestures.title": "Gestes",
+  "mobile.settings.gestures.drawerSwipe": "Balayer pour ouvrir la barre latérale",
+  "mobile.settings.gestures.drawerSwipeFooter":
+    "Si cette option est désactivée, le geste de retour depuis un onglet principal vous ramène à la liste des agents.",
   "mobile.settings.animations.title": "Animations",
   "mobile.settings.animations.fullMotion": "Mouvement complet",
   "mobile.settings.animations.reduced": "Réduit",
