@@ -144,6 +144,7 @@ interface TextPresentation {
   align: "start" | "end";
   literalWordStars: boolean;
   tallScript: boolean;
+  linkLabel: boolean;
 }
 
 function withTallScript(presentation: TextPresentation, source: string): TextPresentation {
@@ -285,7 +286,7 @@ function LinkFileReference({
   if (!open) {
     const text = image
       ? decodeHtmlEntities(token.text) || presentation.t("mobile.chat.markdown.image")
-      : inline(token.tokens, { ...presentation, agents: [] });
+      : inline(token.tokens, { ...presentation, agents: [], linkLabel: true });
     return inRow ? (
       <Text
         selectable={presentation.selectable}
@@ -668,9 +669,9 @@ function inline(tokens: Token[], presentation: TextPresentation): ReactNode {
       const url = webLink(token.href);
       const label = tokenIs(token, "image")
         ? decodeHtmlEntities(token.text) || presentation.t("mobile.chat.markdown.image")
-        : inline(token.tokens, { ...presentation, agents: [] });
+        : inline(token.tokens, { ...presentation, agents: [], linkLabel: true });
       if (!url) {
-        if (isFileLink(token))
+        if (isFileLink(token) && !(presentation.linkLabel && tokenIs(token, "image")))
           return <LinkFileReference key={offset} href={token.href} token={token} presentation={presentation} />;
         return <Fragment key={offset}>{label}</Fragment>;
       }
@@ -1494,6 +1495,7 @@ export const ChatMarkdown = memo(function ChatMarkdown({
       align,
       literalWordStars,
       tallScript: false,
+      linkLabel: false,
     }),
     [
       linkFavicons,
