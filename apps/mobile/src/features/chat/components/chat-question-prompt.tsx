@@ -46,7 +46,7 @@ export function ChatQuestionPrompt({
   controller?: QuestionPromptController;
   canSend: boolean;
   onActivate?: () => void;
-  onLoadPrompt?: (() => Promise<void>) | undefined;
+  onLoadPrompt?: ((byUser: boolean) => Promise<void>) | undefined;
 }) {
   const { t } = useText();
   const card = useChatCardSurface();

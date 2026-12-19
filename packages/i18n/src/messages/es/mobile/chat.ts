@@ -784,6 +784,7 @@ export const messages = {
   "mobile.chat.healthRequest.askEveryTime": "Preguntar cada vez",
   "mobile.chat.healthRequest.reading": "Leyendo Salud…",
   "mobile.chat.healthRequest.loading": "Cargando la solicitud de Salud…",
+  "mobile.chat.healthRequest.notLoaded": "La solicitud de Salud no se cargó. Inténtalo de nuevo.",
   "mobile.chat.healthRequest.saving": "Guardando en Salud…",
   "mobile.chat.healthRequest.readPrivate": "Tu teléfono suma estos datos y envía el resultado una vez a este agente.",
   "mobile.chat.healthRequest.writePrivate": "OpenBot guarda estos registros en Salud en este teléfono.",

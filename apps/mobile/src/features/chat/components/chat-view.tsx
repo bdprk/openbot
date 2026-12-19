@@ -194,7 +194,7 @@ export interface ChatViewProps {
   onFocusPlaced?: () => void;
   detached?: boolean;
   showLatestMessages?: () => Promise<void>;
-  loadPrompt?: () => Promise<void>;
+  loadPrompt?: (byUser: boolean) => Promise<void>;
   onLeave: () => void;
   onSwipeForward?: (() => void) | null;
   onPullPastEnd?: (() => void) | null;

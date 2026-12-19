@@ -905,6 +905,7 @@ export const messages = {
   "mobile.chat.healthRequest.askEveryTime": "Pytaj za każdym razem",
   "mobile.chat.healthRequest.reading": "Odczyt z aplikacji Zdrowie…",
   "mobile.chat.healthRequest.loading": "Wczytywanie prośby aplikacji Zdrowie…",
+  "mobile.chat.healthRequest.notLoaded": "Prośba aplikacji Zdrowie się nie wczytała. Spróbuj ponownie.",
   "mobile.chat.healthRequest.saving": "Zapisywanie w aplikacji Zdrowie…",
   "mobile.chat.healthRequest.readPrivate": "Telefon sumuje te dane i wysyła wynik do tego agenta jeden raz.",
   "mobile.chat.healthRequest.writePrivate": "OpenBot zapisuje te wpisy w aplikacji Zdrowie na tym telefonie.",

@@ -155,7 +155,7 @@ export function ChatHealthRequestLoading({
   controller?: QuestionPromptController | undefined;
   canSend: boolean;
   onActivate?: (() => void) | undefined;
-  onLoad?: (() => Promise<void>) | undefined;
+  onLoad?: ((byUser: boolean) => Promise<void>) | undefined;
 }) {
   const { t } = useText();
   const card = useChatCardSurface();
@@ -163,16 +163,16 @@ export function ChatHealthRequestLoading({
   const [load, setLoad] = useState<"loading" | "done" | "failed">(onLoad ? "loading" : "done");
   const onLoadRef = useRef(onLoad);
   onLoadRef.current = onLoad;
-  const reload = useCallback(() => {
+  const reload = useCallback((byUser: boolean) => {
     const run = onLoadRef.current;
     if (!run) return;
     setLoad("loading");
-    void run().then(
+    void run(byUser).then(
       () => setLoad("done"),
       () => setLoad("failed"),
     );
   }, []);
-  useEffect(reload, [reload]);
+  useEffect(() => reload(false), [reload]);
   const resolution = prompt.resolution ?? controller?.resolution ?? null;
   const open = !resolution && Boolean(controller?.question);
   const busy = Boolean(controller?.disabled) || !canSend;
@@ -189,14 +189,20 @@ export function ChatHealthRequestLoading({
             {t("mobile.chat.healthRequest.appName")}
           </Typography>
           <Typography type="body-xs" className="text-text-secondary" accessibilityLiveRegion="polite">
-            {t(load === "failed" ? "mobile.chat.history.loadFailed" : "mobile.chat.healthRequest.loading")}
+            {t(
+              load === "loading"
+                ? "mobile.chat.healthRequest.loading"
+                : load === "failed"
+                  ? "mobile.chat.history.loadFailed"
+                  : "mobile.chat.healthRequest.notLoaded",
+            )}
           </Typography>
         </View>
       </View>
       {open && controller ? (
         <View className="flex-row flex-wrap gap-2">
           {onLoad && load !== "loading" ? (
-            <Button size="sm" className="rounded-full" onPress={reload}>
+            <Button size="sm" className="rounded-full" onPress={() => reload(true)}>
               <Button.Label className="font-sans font-semibold">{t("common.tryAgain")}</Button.Label>
             </Button>
           ) : null}
