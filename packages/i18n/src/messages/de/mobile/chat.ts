@@ -800,6 +800,7 @@ export const messages = {
     "Dieser Agent speichert ohne Nachfrage in Apple Health, während du die App nutzt.",
   "mobile.chat.healthRequest.askEveryTime": "Jedes Mal fragen",
   "mobile.chat.healthRequest.reading": "Apple Health wird gelesen …",
+  "mobile.chat.healthRequest.loading": "Apple-Health-Anfrage wird geladen …",
   "mobile.chat.healthRequest.saving": "Wird in Apple Health gespeichert …",
   "mobile.chat.healthRequest.readPrivate":
     "Dein Telefon fasst diese Daten zusammen und sendet das Ergebnis einmal an diesen Agenten.",

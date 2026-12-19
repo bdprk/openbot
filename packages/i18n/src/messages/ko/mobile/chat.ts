@@ -759,6 +759,7 @@ export const messages = {
   "mobile.chat.healthRequest.alwaysAllowedWrite": "앱을 사용하는 동안 이 에이전트가 묻지 않고 건강 앱에 저장해요.",
   "mobile.chat.healthRequest.askEveryTime": "매번 묻기",
   "mobile.chat.healthRequest.reading": "건강 앱을 읽는 중이에요…",
+  "mobile.chat.healthRequest.loading": "건강 앱 요청을 불러오는 중이에요…",
   "mobile.chat.healthRequest.saving": "건강 앱에 저장하는 중이에요…",
   "mobile.chat.healthRequest.readPrivate": "휴대폰이 이 데이터를 합산해서 결과를 이 에이전트에게 한 번 보내요.",
   "mobile.chat.healthRequest.writePrivate": "OpenBot이 이 항목을 이 휴대폰의 건강 앱에 저장해요.",

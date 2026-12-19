@@ -582,6 +582,7 @@ export function MobileChatView({
       onFocusPlaced={clearFocus}
       detached={detached}
       showLatestMessages={showLatestMessages}
+      loadPrompt={showLatestMessages}
       onLeave={onLeave}
       onSwipeForward={swipeForward}
       onPullPastEnd={pullOn ? openInfo : null}

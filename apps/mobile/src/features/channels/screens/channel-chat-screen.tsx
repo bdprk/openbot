@@ -365,6 +365,7 @@ function ChannelChat({
   const fetchHistory = useCallback(() => {
     void store.refresh(serverId);
   }, [store, serverId]);
+  const loadPrompt = useCallback(() => store.refreshHistory(serverId, channelId), [store, serverId, channelId]);
   const loadOlder = useCallback(() => {
     if (olderLoading) return;
     setOlderLoading(true);
@@ -476,6 +477,7 @@ function ChannelChat({
       readBoundary={throughSequence ? String(throughSequence) : null}
       markRead={markRead}
       fetchHistory={fetchHistory}
+      loadPrompt={loadPrompt}
       hasOlder={page?.olderCursor != null}
       olderCursor={page?.olderCursor ?? null}
       olderLoading={olderLoading}

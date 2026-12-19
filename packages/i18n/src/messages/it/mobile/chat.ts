@@ -788,6 +788,7 @@ export const messages = {
   "mobile.chat.healthRequest.alwaysAllowedWrite": "Questo agente salva in Salute senza chiedere mentre usi l’app.",
   "mobile.chat.healthRequest.askEveryTime": "Chiedi ogni volta",
   "mobile.chat.healthRequest.reading": "Lettura di Salute…",
+  "mobile.chat.healthRequest.loading": "Caricamento della richiesta di Salute…",
   "mobile.chat.healthRequest.saving": "Salvataggio in Salute…",
   "mobile.chat.healthRequest.readPrivate":
     "Il telefono somma questi dati e invia il risultato una volta a questo agente.",
