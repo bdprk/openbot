@@ -1196,11 +1196,16 @@ export function withQuestionContext(rows: ChatMessage[], activeTurnId: string | 
   const thinking = rows.findLast((row) => row.kind === "thinking" && row.turnId === activeTurnId);
   if (thinking?.kind !== "thinking") return rows;
   const turnText = thinking.steps.filter((item) => item.text.trim() && isNarrationItemId(item.id, "codex"));
-  const since = questionContextStart(rows.slice(0, at), activeTurnId);
+  const earlier = rows.slice(0, at);
+  const since = questionContextStart(earlier, activeTurnId);
   const recent = turnText.filter((item) => !since || !item.createdAt || item.createdAt > since);
+  const answeredInTurn = earlier.some(
+    (row) => row.kind === "question" && row.turnId === activeTurnId && row.prompt.resolution,
+  );
+  const fallback = answeredInTurn ? [] : turnText.slice(-1);
   const shown = new Set<string>();
   for (const item of turnText) if (item.progress) showsNarration(item.text, shown);
-  const context = (recent.length > 0 ? recent : turnText.slice(-1)).flatMap((step): ChatBubbleMessage[] =>
+  const context = (recent.length > 0 ? recent : fallback).flatMap((step): ChatBubbleMessage[] =>
     step.progress || !showsNarration(step.text, shown)
       ? []
       : [
