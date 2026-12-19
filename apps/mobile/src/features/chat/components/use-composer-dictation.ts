@@ -40,6 +40,7 @@ export function useComposerDictation({
   useEffect(() => {
     readDraftRef.current = readDraft;
   });
+  const sendWaits = useRef(false);
   const presence = useSharedValue(0);
   const publishDraft = useCallback(
     (draft: string) => {
@@ -91,14 +92,18 @@ export function useComposerDictation({
 
   const finish = useCallback(async () => {
     if (!recording.current?.active) return true;
-    if ((await endSession()) !== "empty" || AppState.currentState !== "active") return true;
+    if ((await endSession()) !== "empty" || sendWaits.current || AppState.currentState !== "active") return true;
     showNotice(noWordsNotice);
     return false;
   }, [endSession]);
 
   const finishDraft = useCallback(async (): Promise<string | null> => {
     const pending = recording.current;
-    if ((await endSession()) === "incomplete" || pending !== recording.current) return null;
+    sendWaits.current = true;
+    const end = await endSession().finally(() => {
+      sendWaits.current = false;
+    });
+    if (end === "incomplete" || pending !== recording.current) return null;
     return pending?.draft ?? readDraftRef.current();
   }, [endSession]);
 
