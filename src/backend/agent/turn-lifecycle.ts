@@ -493,6 +493,7 @@ interface RunningTurn {
   toolsSinceCompaction: Set<string>;
   startedBackgroundWork: boolean;
   narration: string | null;
+  lastNote: string | null;
   narrationStepKnown: boolean;
   narrationOpenTools: ReadonlySet<string>;
   openTools: Set<string>;
@@ -1553,7 +1554,11 @@ export class TurnLifecycle {
     if (
       this.#conversation.channelForThread(snapshot.threadId) === null &&
       deliveries.every(({ channelId }) => channelId === undefined) &&
-      this.#answerWithNarration(messages, turnId, running.narration)
+      this.#answerWithNarration(
+        messages,
+        turnId,
+        running.narration ?? noteBeforeLastSteps(source.provider, deliveries, running),
+      )
     ) {
       logger.info("A turn's last narration became its answer.", { agentId, turnId, provider: source.provider });
       return false;
@@ -2218,6 +2223,7 @@ export class TurnLifecycle {
           toolsSinceCompaction: new Set(),
           startedBackgroundWork: false,
           narration: null,
+          lastNote: null,
           narrationStepKnown: false,
           narrationOpenTools: new Set(),
           openTools: new Set(),
@@ -2332,6 +2338,7 @@ export class TurnLifecycle {
             item.text.trim()
           ) {
             running.narration = itemId;
+            running.lastNote = itemId;
             running.narrationStepKnown = false;
             running.narrationOpenTools = new Set(running.openTools);
           }
@@ -5453,6 +5460,15 @@ function turnFailureNotice(turnId: string, failure: string, provider: AgentProvi
     itemType: TURN_FAILURE_NOTICE_ITEM_TYPE,
     text: redactText(userErrorMessage(failure, fallback)),
   };
+}
+
+function noteBeforeLastSteps(
+  provider: AgentProviderId,
+  deliveries: readonly DeliveryContext[],
+  running: RunningTurn,
+): string | null {
+  const userRequest = deliveries.every(({ delivery }) => delivery.sender.kind === "user");
+  return provider === "antigravity" && userRequest ? running.lastNote : null;
 }
 
 const NO_ANSWER_CHECKED_PROVIDERS: ReadonlySet<AgentProviderId> = new Set([
