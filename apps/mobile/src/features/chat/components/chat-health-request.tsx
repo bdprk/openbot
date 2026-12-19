@@ -190,11 +190,15 @@ export function ChatHealthRequestLoading({
           </Typography>
           <Typography type="body-xs" className="text-text-secondary" accessibilityLiveRegion="polite">
             {t(
-              load === "loading"
-                ? "mobile.chat.healthRequest.loading"
-                : load === "failed"
-                  ? "mobile.chat.history.loadFailed"
-                  : "mobile.chat.healthRequest.notLoaded",
+              resolution
+                ? resolution.status === "expired"
+                  ? "mobile.chat.question.formExpired"
+                  : "mobile.chat.healthRequest.declined"
+                : load === "loading"
+                  ? "mobile.chat.healthRequest.loading"
+                  : load === "failed"
+                    ? "mobile.chat.history.loadFailed"
+                    : "mobile.chat.healthRequest.notLoaded",
             )}
           </Typography>
         </View>
