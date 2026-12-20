@@ -1,7 +1,7 @@
 import { Typography } from "heroui-native";
 import { useEffect, useState } from "react";
 import { useUniwind } from "uniwind";
-import { dictationLanguageOptions } from "@/features/chat/model/voice-dictation";
+import { dictationLanguageOptions, recognizerLanguage, serviceLanguage } from "@/features/chat/model/voice-dictation";
 import { SettingsRow, SettingsSection } from "@/features/settings/components/settings-content";
 import { SettingsPicker } from "@/features/settings/components/settings-controls";
 import {
@@ -14,16 +14,14 @@ import { haptics } from "@/shared/lib/haptics";
 import { recognitionLocales, speechRecognition } from "@/shared/lib/speech-recognition";
 import { useText } from "@/shared/lib/text";
 
-const NO_LANGUAGES: readonly string[] = [];
-
 export function DictationLanguageSection({
   title,
   footer,
-  fallbackLanguages = NO_LANGUAGES,
+  serviceLanguages,
 }: {
   title?: string;
   footer?: string;
-  fallbackLanguages?: readonly string[];
+  serviceLanguages?: readonly string[];
 }) {
   const { theme } = useUniwind();
   const dark = theme === "dark";
@@ -45,9 +43,11 @@ export function DictationLanguageSection({
     };
   }, []);
   if (!speechRecognition) return null;
-  const automatic = language.value === AUTOMATIC_DICTATION_LANGUAGE;
-  const listed = supported.length > 0 ? supported : fallbackLanguages;
-  const options = dictationLanguageOptions(listed, automatic ? null : language.value, t);
+  const chosen = language.value === AUTOMATIC_DICTATION_LANGUAGE ? null : language.value;
+  const listed = serviceLanguages ?? supported;
+  const selected =
+    chosen && (serviceLanguages ? serviceLanguage(chosen, serviceLanguages) : recognizerLanguage(chosen, supported));
+  const options = dictationLanguageOptions(listed, selected, t);
   return (
     <>
       <SettingsSection
@@ -57,7 +57,7 @@ export function DictationLanguageSection({
         <SettingsRow
           trailing={
             <SettingsPicker
-              value={language.value}
+              value={selected ?? AUTOMATIC_DICTATION_LANGUAGE}
               options={[
                 { value: AUTOMATIC_DICTATION_LANGUAGE, label: t("mobile.settings.dictation.automatic") },
                 ...options.map((option) => ({ value: option.value, label: option.label })),
