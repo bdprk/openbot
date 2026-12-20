@@ -124,6 +124,7 @@ import {
   browserTakeoverReleasedResult,
   browserTakeoverResult,
   browserTakeoverWaitingResult,
+  type ClearedSecretCode,
   type ConfirmedActionOutput,
   closedQuestionTitle,
   commandText,
@@ -665,6 +666,7 @@ interface PendingBrowserTakeover {
   vaultNotSaved?: true;
   secureInputFailed?: string;
   pageReloaded?: true;
+  clearedCode?: ClearedSecretCode;
   params: DynamicToolCallParams;
   request: BrowserTakeoverRequest;
   resolve: (result: DynamicToolResult) => void;
@@ -1600,7 +1602,12 @@ export class AttentionRegistry {
         ),
       );
       if (this.#takeovers.get(input.requestId) !== pending) return;
-      if (outcome === "submitted") {
+      if (outcome !== "takeover") {
+        if (outcome !== "submitted")
+          pending.clearedCode = {
+            submission: getString(pending.params.arguments, "submission"),
+            passwordKept: outcome === "page-stayed-password-kept",
+          };
         const vault = pending.vaultLoginId
           ? `OpenBot filled saved login ${pending.vaultLoginId}; the user did not type it.`
           : input.saveToVault && secret.request.method === "password"
@@ -3602,6 +3609,7 @@ export class AttentionRegistry {
         pending.secureInputFailed,
         pending.pageReloaded === true,
         signInUnchecked,
+        pending.clearedCode,
       );
       this.#sendLateAnswer(
         pending.request.agentId,
@@ -3620,6 +3628,7 @@ export class AttentionRegistry {
         pending.secureInputFailed,
         pending.pageReloaded === true,
         signInUnchecked,
+        pending.clearedCode,
       ),
     );
   }

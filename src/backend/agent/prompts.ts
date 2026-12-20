@@ -1022,15 +1022,36 @@ const TAKEOVER_USER_CANCELLED_NEXT =
 const TAKEOVER_PAGE_RELOADED =
   "The page did not answer because a script on it kept running, so OpenBot reloaded it before the user took over. Values that were on the page before the reload are gone.";
 
+export interface ClearedSecretCode {
+  submission: string | null;
+  passwordKept: boolean;
+}
+
+const CLEARED_CODE_NEXT =
+  "Take a fresh snapshot. If the page shows that the code was wrong or expired, call submit_secret once more so that the user enters a new code; this does not repeat the same submission. Otherwise continue the task. Never ask the user to type the code in the chat.";
+
+function clearedCodeNote({ submission, passwordKept }: ClearedSecretCode): string {
+  const entered =
+    submission === "click"
+      ? "entered the code and clicked the button"
+      : submission === "enter"
+        ? "entered the code and pressed Enter"
+        : "entered the code";
+  const password = passwordKept ? " The password that OpenBot entered stays in its field." : "";
+  return `OpenBot ${entered}, but no new page loaded within 5 seconds, so OpenBot removed the code from its field. An empty code field does not mean that nothing was entered. OpenBot cannot tell whether the site accepted the code.${password}`;
+}
+
 function browserTakeoverNotes(
   vault: string | undefined,
   vaultSkipped: string | undefined,
   signInMissing: boolean,
   secureInputFailed: string | undefined,
   pageReloaded: boolean,
+  clearedCode: ClearedSecretCode | undefined,
 ) {
   return {
     ...(pageReloaded ? { page: TAKEOVER_PAGE_RELOADED } : {}),
+    ...(clearedCode ? { code: clearedCodeNote(clearedCode) } : {}),
     ...(vault ? { vault } : {}),
     ...(vaultSkipped ? { vaultSkipped } : {}),
     ...(signInMissing ? { signIn: "not-received" } : {}),
@@ -1049,16 +1070,25 @@ export function browserTakeoverLateNotes(
   secureInputFailed: string | undefined,
   pageReloaded: boolean,
   signInUnchecked = false,
+  clearedCode?: ClearedSecretCode,
 ): string {
-  const notes = browserTakeoverNotes(vault, vaultSkipped, signInMissing, secureInputFailed, pageReloaded);
-  const next = signInMissing || signInUnchecked ? completedTakeoverNext(signInMissing, signInUnchecked) : undefined;
+  const notes = browserTakeoverNotes(vault, vaultSkipped, signInMissing, secureInputFailed, pageReloaded, clearedCode);
+  const next =
+    signInMissing || signInUnchecked || clearedCode
+      ? completedTakeoverNext(signInMissing, signInUnchecked, clearedCode)
+      : undefined;
   if (Object.keys(notes).length === 0 && next === undefined) return "";
   return JSON.stringify(next === undefined ? notes : { ...notes, next });
 }
 
-function completedTakeoverNext(signInMissing: boolean, signInUnchecked: boolean) {
+function completedTakeoverNext(
+  signInMissing: boolean,
+  signInUnchecked: boolean,
+  clearedCode: ClearedSecretCode | undefined,
+) {
   if (signInMissing) return TAKEOVER_SIGN_IN_MISSING_NEXT;
-  return signInUnchecked ? TAKEOVER_SIGN_IN_UNCHECKED_NEXT : "Take a fresh snapshot and continue the task.";
+  if (signInUnchecked) return TAKEOVER_SIGN_IN_UNCHECKED_NEXT;
+  return clearedCode ? CLEARED_CODE_NEXT : "Take a fresh snapshot and continue the task.";
 }
 
 export function browserTakeoverResult(
@@ -1070,6 +1100,7 @@ export function browserTakeoverResult(
   secureInputFailed?: string,
   pageReloaded = false,
   signInUnchecked = false,
+  clearedCode?: ClearedSecretCode,
 ): DynamicToolResult {
   return {
     success: true,
@@ -1078,9 +1109,9 @@ export function browserTakeoverResult(
         type: "inputText",
         text: JSON.stringify({
           status: decision === "complete" ? "completed" : "cancelled",
-          ...browserTakeoverNotes(vault, vaultSkipped, signInMissing, secureInputFailed, pageReloaded),
+          ...browserTakeoverNotes(vault, vaultSkipped, signInMissing, secureInputFailed, pageReloaded, clearedCode),
           ...(decision === "complete"
-            ? { next: completedTakeoverNext(signInMissing, signInUnchecked) }
+            ? { next: completedTakeoverNext(signInMissing, signInUnchecked, clearedCode) }
             : userCancelled
               ? { next: TAKEOVER_USER_CANCELLED_NEXT }
               : {}),
