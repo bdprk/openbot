@@ -3260,6 +3260,13 @@ export class AttentionRegistry {
     }
   }
 
+  speakableQuestions(requestId: RequestId): readonly AgentPromptQuestion[] | null {
+    const pending = this.#prompts.get(requestId);
+    if (!pending || pending.uiBlock || pending.detached || pending.saving) return null;
+    if (pending.responseKind === "mcp-elicitation" || pending.responseKind === "ui-block") return null;
+    return pending.questions.some((question) => question.isSecret) ? null : pending.questions;
+  }
+
   takeClosedQuestions(agentId: string, publicThreadId: string): string[] {
     const key = closedQuestionKey(agentId, publicThreadId);
     const closed = this.#closedQuestions.get(key) ?? [];
