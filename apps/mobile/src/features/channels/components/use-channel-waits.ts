@@ -13,7 +13,7 @@ import { queryKeys } from "@/features/workspace/model/query-keys";
 import { useText } from "@/shared/lib/text";
 import { useChannel } from "./use-channels";
 
-export interface ChannelWaitRow {
+interface ChannelWaitRow {
   agentId: string;
   name: string;
   sentence: string;
