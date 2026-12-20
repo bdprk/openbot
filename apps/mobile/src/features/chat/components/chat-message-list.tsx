@@ -88,6 +88,11 @@ import {
   RoutineRunGroupRow,
   routineGroupKind,
 } from "@/features/chat/components/chat-routine-marker";
+import {
+  ChatSkillSuggestion,
+  type SkillSuggestionReply,
+  SkillSuggestionReplyContext,
+} from "@/features/chat/components/chat-skill-suggestion";
 import { ChatSubagents } from "@/features/chat/components/chat-subagents";
 import { ChatTurnStepsRow } from "@/features/chat/components/chat-turn-steps-row";
 import { useActivityPresence, useHeldActivitySpace } from "@/features/chat/components/use-activity-presence";
@@ -364,6 +369,7 @@ interface ChatMessageListProps {
   onOpenSubagents?: (messageId: string) => void;
   onOpenMemoryChanges?: (messageId: string) => void;
   onKeepWorking?: () => void;
+  onSendCardReply?: (text: string) => void;
   questionForm?: QuestionPromptController;
   onSelectQuestion?: (messageId: string) => void;
   selectableQuestionIds?: ReadonlySet<string>;
@@ -963,6 +969,14 @@ const MessageRow = memo(function MessageRow({
       <ProactivitySetting key={message.id} serverId={serverId} />
     ) : message.kind === "mcp-sign-in" ? (
       <ChatMcpSignIn key={message.id} serverId={serverId} messageId={message.id} mcpServerId={message.mcpServerId} />
+    ) : message.kind === "skill-suggestion" ? (
+      <ChatSkillSuggestion
+        key={message.id}
+        serverId={serverId}
+        messageId={message.id}
+        suggestion={message.suggestion}
+        saved={message.saved}
+      />
     ) : message.kind === "custom-widget" ? (
       <ChatCustomWidgetCard
         key={message.id}
@@ -1943,6 +1957,7 @@ export const ChatMessageList = memo(function ChatMessageList({
   onOpenSubagents,
   onOpenMemoryChanges,
   onKeepWorking,
+  onSendCardReply,
   questionForm,
   onSelectQuestion,
   selectableQuestionIds,
@@ -2458,6 +2473,15 @@ export const ChatMessageList = memo(function ChatMessageList({
     current.canManageAgentInstructions(target.serverId),
   );
   const canManageProviders = useMobileWorkspaceSelector((current) => current.canManageProviders(target.serverId));
+  const skillSuggestionTurnActive = Boolean(activeTurnId) || awaitingTurn;
+  const skillSuggestionReply = useMemo<SkillSuggestionReply>(
+    () => ({
+      agentId: target.kind === "agent" ? target.id : null,
+      turnActive: skillSuggestionTurnActive,
+      sendReply: target.kind === "agent" && canSend ? (onSendCardReply ?? null) : null,
+    }),
+    [target.kind, target.id, skillSuggestionTurnActive, canSend, onSendCardReply],
+  );
   const eventActions = useMemo<ChatEventActions>(() => {
     const openProvider = canManageProviders
       ? (provider: AgentProviderId) =>
@@ -2505,7 +2529,11 @@ export const ChatMessageList = memo(function ChatMessageList({
   const highlight = useMemo(() => ({ color: highlightColor, shown: highlightShown }), [highlightColor, highlightShown]);
   const lastMessage = messages.findLast(
     (message) =>
-      message.kind !== "skill" && message.kind !== "site" && message.kind !== "notice" && message.kind !== "compaction",
+      message.kind !== "skill" &&
+      message.kind !== "skill-suggestion" &&
+      message.kind !== "site" &&
+      message.kind !== "notice" &&
+      message.kind !== "compaction",
   );
   const keepWorkingRowId =
     onKeepWorking &&
@@ -2947,7 +2975,9 @@ export const ChatMessageList = memo(function ChatMessageList({
                               <ListFooterContext value={listFooter}>
                                 <RoutineOpenContext value={routineChat}>
                                   <ChatEventActionsContext value={eventActions}>
-                                    <PreviewListContext value={listRef}>{list}</PreviewListContext>
+                                    <SkillSuggestionReplyContext value={skillSuggestionReply}>
+                                      <PreviewListContext value={listRef}>{list}</PreviewListContext>
+                                    </SkillSuggestionReplyContext>
                                   </ChatEventActionsContext>
                                 </RoutineOpenContext>
                               </ListFooterContext>
