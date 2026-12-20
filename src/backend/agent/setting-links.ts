@@ -663,6 +663,25 @@ const CHAT_PLACES: readonly SettingLinkEntry[] = [
   },
 ];
 
+const PHONE_PLACES: readonly SettingLinkEntry[] = [
+  {
+    title: "Shortcuts",
+    place:
+      "Only on the iPhone app with iOS 26 or later: Settings > Shortcuts, then tap the agent picture at the top (or None) to choose the agent that the shortcuts use. On an older iOS and on Android, the phone app has no Shortcuts row.",
+    about:
+      "The OpenBot actions of the Apple Shortcuts app, Siri and the Action Button: Send Message sends a message without opening the app, Talk to Agent starts a voice conversation, and Open Agent opens the chat. They use the agent chosen in Settings > Shortcuts, and so does the Ask your agent widget.",
+    words: "shortcut shortcuts siri",
+  },
+];
+
+export function searchPhonePlaces(query: string, limit = 1): ServerPlace[] {
+  return rank(PHONE_PLACES, (entry) => entry, terms(query), limit, false).map(({ title, place, about }) => ({
+    title,
+    place,
+    about,
+  }));
+}
+
 export function searchChatPlaces(query: string, limit = 1): ServerPlace[] {
   return rank(CHAT_PLACES, (entry) => entry, terms(query), limit, false).map(({ title, place, about }) => ({
     title,
