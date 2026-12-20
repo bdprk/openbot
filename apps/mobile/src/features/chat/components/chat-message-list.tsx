@@ -2477,10 +2477,11 @@ export const ChatMessageList = memo(function ChatMessageList({
   const skillSuggestionReply = useMemo<SkillSuggestionReply>(
     () => ({
       agentId: target.kind === "agent" ? target.id : null,
+      focused: isFocused,
       turnActive: skillSuggestionTurnActive,
       sendReply: target.kind === "agent" && canSend ? (onSendCardReply ?? null) : null,
     }),
-    [target.kind, target.id, skillSuggestionTurnActive, canSend, onSendCardReply],
+    [target.kind, target.id, isFocused, skillSuggestionTurnActive, canSend, onSendCardReply],
   );
   const eventActions = useMemo<ChatEventActions>(() => {
     const openProvider = canManageProviders

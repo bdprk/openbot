@@ -30,12 +30,14 @@ function setSkillSuggestionPress(key: string, press: SkillSuggestionPress | null
 
 export interface SkillSuggestionReply {
   agentId: string | null;
+  focused: boolean;
   turnActive: boolean;
   sendReply: ((text: string) => boolean) | null;
 }
 
 export const SkillSuggestionReplyContext = createContext<SkillSuggestionReply>({
   agentId: null,
+  focused: false,
   turnActive: false,
   sendReply: null,
 });
@@ -89,7 +91,7 @@ export function ChatSkillSuggestion({
       setSkillSuggestionPress(key, "saved");
       return;
     }
-    if (!mounted.current) {
+    if (!mounted.current || !latestReply.current.focused || latestReply.current.agentId !== agentId) {
       setSkillSuggestionPress(key, null);
       return;
     }
