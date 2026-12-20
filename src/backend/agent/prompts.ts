@@ -1024,21 +1024,27 @@ const TAKEOVER_PAGE_RELOADED =
 
 export interface ClearedSecretCode {
   submission: string | null;
-  passwordKept: boolean;
+  password: "kept" | "removed" | null;
+  saved: boolean;
 }
 
-const CLEARED_CODE_NEXT =
-  "Take a fresh snapshot. If the page shows that the code was wrong or expired, call submit_secret once more so that the user enters a new code; this does not repeat the same submission. Otherwise continue the task. Never ask the user to type the code in the chat.";
+function clearedCodeNext({ saved }: ClearedSecretCode): string {
+  const retry = saved
+    ? "call submit_secret once more with the same loginId so that OpenBot fills a new code"
+    : "call submit_secret once more so that the user enters a new code";
+  return `Take a fresh snapshot. If the page shows that the code was wrong or expired, ${retry}; this does not repeat the same submission. Otherwise continue the task. Never ask the user to type the code in the chat.`;
+}
 
-function clearedCodeNote({ submission, passwordKept }: ClearedSecretCode): string {
-  const entered =
-    submission === "click"
-      ? "entered the code and clicked the button"
-      : submission === "enter"
-        ? "entered the code and pressed Enter"
-        : "entered the code";
-  const password = passwordKept ? " The password that OpenBot entered stays in its field." : "";
-  return `OpenBot ${entered}, but no new page loaded within 5 seconds, so OpenBot removed the code from its field. An empty code field does not mean that nothing was entered. OpenBot cannot tell whether the site accepted the code.${password}`;
+function clearedCodeNote({ submission, password, saved }: ClearedSecretCode): string {
+  const entered = saved ? "filled the saved code" : "entered the code";
+  const sent = submission === "click" ? " and clicked the button" : submission === "enter" ? " and pressed Enter" : "";
+  const passwordNote =
+    password === "kept"
+      ? " The password that OpenBot entered stays in its field."
+      : password === "removed"
+        ? " OpenBot also removed the password from its field."
+        : "";
+  return `OpenBot ${entered}${sent}, but no new page loaded within 5 seconds, so OpenBot removed the code from its field. An empty code field does not mean that nothing was entered. OpenBot cannot tell whether the site accepted the code.${passwordNote}`;
 }
 
 function browserTakeoverNotes(
@@ -1088,7 +1094,7 @@ function completedTakeoverNext(
 ) {
   if (signInMissing) return TAKEOVER_SIGN_IN_MISSING_NEXT;
   if (signInUnchecked) return TAKEOVER_SIGN_IN_UNCHECKED_NEXT;
-  return clearedCode ? CLEARED_CODE_NEXT : "Take a fresh snapshot and continue the task.";
+  return clearedCode ? clearedCodeNext(clearedCode) : "Take a fresh snapshot and continue the task.";
 }
 
 export function browserTakeoverResult(

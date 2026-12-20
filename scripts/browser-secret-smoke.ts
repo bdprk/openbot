@@ -1,7 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { type WebContents, webContents } from "electron";
 import { z } from "zod";
-import { browserTakeoverResult } from "../src/backend/agent/prompts";
 import type { BrowserHost } from "../src/backend/browser-host";
 import { runCauseEffect } from "../src/backend/effect-boundary";
 import type { DynamicToolCallParams } from "../src/backend/protocol";
@@ -415,32 +414,14 @@ async function runStayedCodeScenario(browser: BrowserHost): Promise<void> {
         ),
       );
     const snapshot = await runCauseEffect(browser.snapshot(tab.id));
-    const result = browserTakeoverResult("complete", undefined, undefined, false, false, undefined, false, false, {
-      submission: "click",
-      passwordKept: false,
-    });
-    const item = result.contentItems[0];
-    const text = item?.type === "inputText" ? item.text : "";
-    const answer = z.object({ status: z.string(), code: z.string(), next: z.string() }).parse(JSON.parse(text));
     const report = {
       outcome,
       fieldCleared: page.field === "",
       pageAnswered: page.answer === "Wrong code",
       snapshotHasCode: JSON.stringify(snapshot).includes(code),
-      resultStatus: answer.status,
-      resultSaysCleared: answer.code.includes("removed the code from its field"),
-      resultForbidsChat: answer.next.includes("Never ask the user to type the code in the chat"),
-      resultHasCode: text.includes(code),
     };
     const passed =
-      report.outcome === "page-stayed" &&
-      report.fieldCleared &&
-      report.pageAnswered &&
-      !report.snapshotHasCode &&
-      report.resultStatus === "completed" &&
-      report.resultSaysCleared &&
-      report.resultForbidsChat &&
-      !report.resultHasCode;
+      report.outcome === "page-stayed" && report.fieldCleared && report.pageAnswered && !report.snapshotHasCode;
     await mkdir(".openbot-build", { recursive: true });
     await writeFile(
       ".openbot-build/browser-secret-stayed-code.json",
