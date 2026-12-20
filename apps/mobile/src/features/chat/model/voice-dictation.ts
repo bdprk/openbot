@@ -53,7 +53,13 @@ export function dictationDraft(base: string, spoken: string): string {
 
 const normalizeLocale = (locale: string) => locale.replace(/_/g, "-").toLowerCase();
 
-const LEGACY_LANGUAGE_CODES: Readonly<Record<string, string>> = { iw: "he", nb: "no", cmn: "zh" };
+const LEGACY_LANGUAGE_CODES: Readonly<Record<string, string>> = {
+  iw: "he",
+  nb: "no",
+  nn: "no",
+  jv: "jw",
+  cmn: "zh",
+};
 
 export function dictationLanguageCode(locale: string): string {
   const language = normalizeLocale(locale).split("-")[0] ?? "";
@@ -66,11 +72,16 @@ function localeKey(locale: string): { language: string; region: string | null } 
   return { language: dictationLanguageCode(locale), region };
 }
 
-export function recognizerLanguage(chosen: string, supported: readonly string[]): string | null {
+export function recognizerLanguage(
+  chosen: string,
+  supported: readonly string[],
+  phoneLocales: readonly string[],
+): string | null {
   if (supported.length === 0) return chosen;
-  const { language } = localeKey(chosen);
+  const { language, region } = localeKey(chosen);
   if (!supported.some((locale) => localeKey(locale).language === language)) return null;
-  return pickRecognitionLocale([chosen], supported);
+  const regional = region ? [] : phoneLocales.filter((locale) => localeKey(locale).language === language);
+  return pickRecognitionLocale([...regional, chosen], supported);
 }
 
 export function serviceLanguage(chosen: string, languages: readonly string[]): string {

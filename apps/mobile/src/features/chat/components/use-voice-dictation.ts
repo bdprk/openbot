@@ -142,7 +142,7 @@ async function recognitionOptions(module: Recognizer, supported: Promise<Support
   const automatic = chosen === AUTOMATIC_DICTATION_LANGUAGE;
   const automaticKeyboard = automatic ? keyboardLanguage() : null;
   const locales = await supported;
-  const choice = automatic ? null : recognizerLanguage(chosen, locales.locales);
+  const choice = automatic ? null : recognizerLanguage(chosen, locales.locales, phoneLanguages());
   const lang = choice ?? (await automaticLocale(locales.locales, automaticKeyboard ?? keyboardLanguage()));
   const requiresOnDeviceRecognition =
     isIOS || (module.supportsOnDeviceRecognition() && hasRecognitionLocale(lang, locales.installedLocales));

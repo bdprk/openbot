@@ -11,6 +11,7 @@ import {
 } from "@/features/settings/model/dictation-language";
 import { SaveError } from "@/shared/components/save-error";
 import { haptics } from "@/shared/lib/haptics";
+import { phoneLanguages } from "@/shared/lib/phone-languages";
 import { recognitionLocales, speechRecognition } from "@/shared/lib/speech-recognition";
 import { useText } from "@/shared/lib/text";
 
@@ -46,7 +47,10 @@ export function DictationLanguageSection({
   const chosen = language.value === AUTOMATIC_DICTATION_LANGUAGE ? null : language.value;
   const listed = serviceLanguages ?? supported;
   const selected =
-    chosen && (serviceLanguages ? serviceLanguage(chosen, serviceLanguages) : recognizerLanguage(chosen, supported));
+    chosen &&
+    (serviceLanguages
+      ? serviceLanguage(chosen, serviceLanguages)
+      : recognizerLanguage(chosen, supported, phoneLanguages()));
   const options = dictationLanguageOptions(listed, selected, t);
   return (
     <>
