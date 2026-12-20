@@ -1188,7 +1188,8 @@ export function ChatView({
   const keepWorking = useCallback(() => latestKeepWorking.current(), []);
   const latestCardReply = useRef<(text: string) => boolean>(() => false);
   latestCardReply.current = (text) => {
-    if (!writable) return false;
+    const pending = sendsToQueue || awaitingTurn || outboxMessages.some((message) => message.state !== "sent");
+    if (!writable || pending || !mounted.current || !stillShown(target.id)) return false;
     deliver(text, null, []);
     return true;
   };

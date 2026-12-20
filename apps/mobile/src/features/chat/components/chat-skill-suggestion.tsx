@@ -1,7 +1,7 @@
 import type { SkillSuggestionEvent } from "@openbot/contracts/ipc";
 import { Button, Spinner, Typography } from "heroui-native";
 import { useThemeColor } from "heroui-native/hooks";
-import { createContext, useContext, useRef } from "react";
+import { createContext, useContext, useEffect, useRef } from "react";
 import { View } from "react-native";
 import { create } from "zustand";
 import { showFailureAlert } from "@/features/analytics/failure-reports";
@@ -58,6 +58,13 @@ export function ChatSkillSuggestion({
   const reply = useContext(SkillSuggestionReplyContext);
   const latestReply = useRef(reply);
   latestReply.current = reply;
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const key = `${serverId}\n${reply.agentId ?? ""}\n${messageId}`;
   const press = useSkillSuggestionPresses((store) => store.presses.get(key) ?? null);
   const dismissed = useAppSuggestionDismissals((store) => store.ids.includes(messageId));
@@ -80,6 +87,10 @@ export function ChatSkillSuggestion({
     });
     if (result?.saved) {
       setSkillSuggestionPress(key, "saved");
+      return;
+    }
+    if (!mounted.current) {
+      setSkillSuggestionPress(key, null);
       return;
     }
     const { sendReply, turnActive } = latestReply.current;
