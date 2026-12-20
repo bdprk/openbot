@@ -468,6 +468,10 @@ export class AccountLive extends DurableObject<WorkerBindings> {
 
   signInRequests(bookmark: string | null = null): number {
     this.#countCall("signInRequests");
+    return this.#signInRequests(bookmark);
+  }
+
+  #signInRequests(bookmark: string | null): number {
     this.#signInListChanges += 1;
     this.#signInListed = null;
     const stored = this.#signInStored();
@@ -486,6 +490,10 @@ export class AccountLive extends DurableObject<WorkerBindings> {
 
   signInList(now: number, store = false): SignInListRead {
     this.#countCall("signInList");
+    return this.#signInList(now, store);
+  }
+
+  #signInList(now: number, store: boolean): SignInListRead {
     const cached = this.#signInListed;
     const fresh = cached !== null && now >= cached.at && now - cached.at < SIGN_IN_LIST_FRESH_MS;
     const stored = store && !fresh && this.#signInStoredEmpty(now);
@@ -508,9 +516,9 @@ export class AccountLive extends DurableObject<WorkerBindings> {
 
   signInPending(id: string, bookmark: string | null, now: number): boolean {
     this.#countCall("signInPending");
-    const listed = this.signInList(now, true).listed;
+    const listed = this.#signInList(now, true).listed;
     if (listed === null || listed.requests.some((request) => request.id === id)) return false;
-    this.signInRequests(bookmark);
+    this.#signInRequests(bookmark);
     return true;
   }
 

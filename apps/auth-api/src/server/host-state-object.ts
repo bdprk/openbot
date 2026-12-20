@@ -368,7 +368,7 @@ export class HostState extends DurableObject<WorkerBindings> {
         sameHash(checked.hash, credential)
       )
         return Effect.succeed<HostLiveCredentialCheck>("valid");
-      const copy = this.#invalidationFailed ? null : this.read({ credential: true }).credential;
+      const copy = this.#invalidationFailed ? null : this.#read({ credential: true }).credential;
       if (
         hostCopyFresh(copy, now) &&
         copy.value.machine_token_hash &&
@@ -614,6 +614,10 @@ export class HostState extends DurableObject<WorkerBindings> {
 
   read(query: HostStateQuery): HostStateSnapshot {
     this.#countCall("read");
+    return this.#read(query);
+  }
+
+  #read(query: HostStateQuery): HostStateSnapshot {
     this.#assertUsable();
     const snapshot = emptySnapshot(this.#currentGeneration());
     if (!this.#hostTables().copy) return snapshot;
