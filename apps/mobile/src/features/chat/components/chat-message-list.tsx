@@ -369,7 +369,7 @@ interface ChatMessageListProps {
   onOpenSubagents?: (messageId: string) => void;
   onOpenMemoryChanges?: (messageId: string) => void;
   onKeepWorking?: () => void;
-  onSendCardReply?: (text: string) => void;
+  onSendCardReply?: (text: string) => boolean;
   questionForm?: QuestionPromptController;
   onSelectQuestion?: (messageId: string) => void;
   selectableQuestionIds?: ReadonlySet<string>;

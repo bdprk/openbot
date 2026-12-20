@@ -1186,9 +1186,11 @@ export function ChatView({
     if (writable) deliver(t("mobile.chat.keepWorkingMessage"), null, []);
   };
   const keepWorking = useCallback(() => latestKeepWorking.current(), []);
-  const latestCardReply = useRef<(text: string) => void>(() => {});
+  const latestCardReply = useRef<(text: string) => boolean>(() => false);
   latestCardReply.current = (text) => {
-    if (writable) deliver(text, null, []);
+    if (!writable) return false;
+    deliver(text, null, []);
+    return true;
   };
   const sendCardReply = useCallback((text: string) => latestCardReply.current(text), []);
   const cancelReply = useCallback(() => setReplyTarget(null), []);

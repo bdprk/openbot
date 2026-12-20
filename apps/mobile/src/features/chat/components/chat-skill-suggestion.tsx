@@ -31,7 +31,7 @@ function setSkillSuggestionPress(key: string, press: SkillSuggestionPress | null
 export interface SkillSuggestionReply {
   agentId: string | null;
   turnActive: boolean;
-  sendReply: ((text: string) => void) | null;
+  sendReply: ((text: string) => boolean) | null;
 }
 
 export const SkillSuggestionReplyContext = createContext<SkillSuggestionReply>({
@@ -51,7 +51,7 @@ export function ChatSkillSuggestion({
   suggestion: SkillSuggestionEvent;
   saved: boolean;
 }) {
-  const { t } = useText();
+  const { t, errorMessage } = useText();
   const card = useChatCardSurface();
   const muted = useThemeColor("muted");
   const { saveSkillSuggestion } = useMobileWorkspaceActions();
@@ -83,13 +83,20 @@ export function ChatSkillSuggestion({
       return;
     }
     const { sendReply, turnActive } = latestReply.current;
-    if (sendReply && !turnActive) {
-      sendReply(creates ? t("mobile.chat.skillSuggestion.saveReply") : t("mobile.chat.skillSuggestion.updateReply"));
+    const replyText = creates
+      ? t("mobile.chat.skillSuggestion.saveReply")
+      : t("mobile.chat.skillSuggestion.updateReply");
+    if (result && sendReply && !turnActive && sendReply(replyText)) {
       setSkillSuggestionPress(key, "sent");
       return;
     }
     setSkillSuggestionPress(key, null);
-    showFailureAlert(failure, "memory", t("mobile.chat.skillSuggestion.saveFailed"));
+    showFailureAlert(
+      failure,
+      "memory",
+      t("mobile.chat.skillSuggestion.saveFailed"),
+      failure ? errorMessage(failure, t("mobile.chat.tryAgain")) : undefined,
+    );
   };
 
   if (dismissed && !connected)

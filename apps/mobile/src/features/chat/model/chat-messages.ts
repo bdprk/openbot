@@ -616,8 +616,9 @@ function skillSuggestionSaved(later: readonly ConversationMessage[], suggestion:
 
 function projectSkillSuggestion(sorted: readonly ConversationMessage[], index: number): ChatMessage | null {
   const message = sorted[index];
-  const suggestion = message ? skillSuggestionEvent(message) : null;
-  if (!message || !suggestion) return null;
+  if (message?.author !== "system") return null;
+  const suggestion = skillSuggestionEvent(message);
+  if (!suggestion) return null;
   const saved = skillSuggestionSaved(sorted.slice(index + 1), suggestion);
   const cached = projectedSkillSuggestions.get(message);
   if (cached?.saved === saved) return cached;
