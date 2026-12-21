@@ -50,6 +50,8 @@ const endsWithMarker = (snapshot: ConversationSnapshot) => {
 };
 const answerWith = (snapshot: ConversationSnapshot, word: string): ConversationMessage | undefined =>
   snapshot.messages.find((message) => message.author === "assistant" && message.text.includes(word));
+const busyFor = (word: string) =>
+  `Run the shell command "ping -c 90 127.0.0.1" in the foreground, with a timeout of 180000 ms. Then reply with the single word ${word}.`;
 const startFor = (word: string) =>
   [
     `Call openbot.start_new_chat once with agentId "${to}". Do not retry, and call no other tool.`,
@@ -82,6 +84,7 @@ async function step(name: string, body: (details: Details) => Promise<void>): Pr
 }
 
 const allowedBefore = (await page.evaluate((id) => window.openbot.agent.getAgentNewChat(id), to)).allowNewChat;
+const fromAllowedBefore = (await page.evaluate((id) => window.openbot.agent.getAgentNewChat(id), from)).allowNewChat;
 
 try {
   await step("refused while the switch of the target is off", async (details) => {
@@ -107,10 +110,7 @@ try {
   await step("waits for a busy target, then starts after its turn", async (details) => {
     const busy = `BUSY${run}`;
     const before = markers(await main(to));
-    await send(
-      to,
-      `Run the shell command "ping -c 40 127.0.0.1" in the foreground, with a timeout of 120000 ms. Then reply with the single word ${busy}.`,
-    );
+    await send(to, busyFor(busy));
     await waitFor(
       page,
       "B runs a turn",
@@ -136,8 +136,53 @@ try {
     assert.equal(details.markersAdded, 1, "The target did not get one new chat.");
   });
 
+  await step("starts before the task that the requester queues after it", async (details) => {
+    const busy = `BUSYTASK${run}`;
+    const done = `DONE${run}`;
+    const word = `TASK${run}`;
+    const before = markers(await main(to));
+    await send(to, busyFor(busy));
+    await waitFor(
+      page,
+      "B runs a turn",
+      () => main(to),
+      (snapshot) => !idle(snapshot),
+      TURN_MS,
+    );
+    await send(
+      from,
+      [
+        `Call openbot.start_new_chat once with agentId "${to}". Then call openbot.send_message once with recipientAgentIds ["${to}"], expectsReply true, and the text "Reply with the single word ${done}."`,
+        `Do not retry, and call no other tool. Then reply with the word ${word}.`,
+      ].join("\n"),
+    );
+    await waitFor(
+      page,
+      `A answers ${word}`,
+      () => main(from),
+      (snapshot) => idle(snapshot) && answerWith(snapshot, word) !== undefined,
+      TURN_MS,
+    );
+    const after = await waitFor(
+      page,
+      "B answers the task",
+      () => main(to),
+      (snapshot) => idle(snapshot) && answerWith(snapshot, done) !== undefined,
+      TURN_MS,
+    );
+    const time = (message: ConversationMessage | undefined) => (message ? Date.parse(message.createdAt) : Number.NaN);
+    const busyAt = time(answerWith(after, busy));
+    const newChatAt = time(after.messages.filter(isContextResetMarker).at(-1));
+    const doneAt = time(answerWith(after, done));
+    details.markersAdded = markers(after) - before;
+    details.newChatBetween = busyAt < newChatAt && newChatAt < doneAt;
+    assert.equal(details.markersAdded, 1, "The target did not get one new chat.");
+    assert.ok(details.newChatBetween, "The new chat did not start between the busy turn and the task.");
+  });
+
   await step("own request without agentId still starts after the turn", async (details) => {
     const word = `OWN${run}`;
+    await allowNewChat(from, true);
     const before = markers(await main(from));
     await send(
       from,
@@ -159,6 +204,7 @@ try {
   report.passed = report.steps.every((entry) => entry.passed);
 } finally {
   await allowNewChat(to, allowedBefore).catch(() => undefined);
+  await allowNewChat(from, fromAllowedBefore).catch(() => undefined);
   writeReport("agent-new-chat-for-teammate-e2e", report);
   await session.close();
 }

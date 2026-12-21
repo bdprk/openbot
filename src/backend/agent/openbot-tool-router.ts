@@ -636,7 +636,7 @@ export interface OpenBotToolRouterHooks {
   ): "quiet" | "shown" | "unanswered" | null;
   reportRoutineFailure(agentId: string, turnId: string, reason: string, channelRun: boolean): boolean;
   requestNewChat(agentId: string): void;
-  startNewChatFor(agentId: string): Effect.Effect<NewChatStart>;
+  startNewChatFor(agentId: string, requesterId: string): Effect.Effect<NewChatStart>;
   steerAgentMessage(recipientAgentId: string, deliveryId: string): Effect.Effect<AgentMessageSteer>;
   searchWeb(agentId: string, query: string): Effect.Effect<string, ToolOperationFailed>;
   providerVersion(provider: AgentProvider): string | null;
@@ -3138,7 +3138,7 @@ export class OpenBotToolRouter {
         reachableAgents: this.#reachableAgents(senderAgentId, this.#memberRequesters(senderAgentId, params.turnId)),
         allowed: (agent) => agentNewChatAllowed(agent, this.#store.agentDefaults()),
         requestOwn: () => this.#hooks.requestNewChat(senderAgentId),
-        startFor: (agentId) => this.#hooks.startNewChatFor(agentId),
+        startFor: (agentId) => this.#hooks.startNewChatFor(agentId, senderAgentId),
       });
 
     if (params.tool === ROUTINE_NO_UPDATE_TOOL) {

@@ -65,6 +65,6 @@ const startTeammateNewChat = Effect.fn("StartNewChatTool.teammate")(function* (
   return openBotToolResult({
     status: "waiting",
     agentId: target.id,
-    note: `${name} is busy. Its new chat starts when its turn and background work end and its queue is empty. A queued message that runs first, also one from you, ends the request; then call this tool again when it is free.`,
+    note: `${name} is busy. Its new chat starts when its turn and background work end, before your queued messages to it. A queued message from another sender that runs first ends the request; then call this tool again when it is free.`,
   });
 });

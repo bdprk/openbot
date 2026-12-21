@@ -1709,7 +1709,9 @@ chat for another agent, as the New chat action does (#11366). The target's "Agen
 switch must be on, and each person whose message started the caller's turn must have chat access to
 the target. The tool tries to start it at once and answers `started`. When the target runs a turn,
 has queued messages or runs background work, it answers `waiting`, and the drain starts the new chat
-after that turn, as for the agent's own request. A queued message that runs first ends the request.
+after that turn, as for the agent's own request. When every queued message of the main chat comes from
+the agent that asked (`newChatBeforeQueued`), the new chat starts before them, so a lead agent can ask
+for the new chat and then send the task. A queued message from another sender ends the request.
 `AgentService` records who asked: only the agent's own request counts as a stop of its running turn
 (`turnStopped`), so a teammate's request does not change a backup model move or a run again of the
 target's current turn.
