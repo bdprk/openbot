@@ -33,7 +33,7 @@ import type { FetchLike } from "@modelcontextprotocol/sdk/shared/transport.js";
 import { GOOGLE_MCP_SCOPES } from "@openbot/contracts/google-mcp";
 import { MCP_SIGN_IN_TIMEOUT_MS, relayCallbackQuery } from "@openbot/contracts/ipc";
 import { mcpAccountFragment } from "@openbot/contracts/mcp-accounts";
-import { isMcpSignInReturnUrl } from "@openbot/contracts/mcp-sign-in-return";
+import { isMcpSignInReturnUrl, META_ADS_MCP_URL } from "@openbot/contracts/mcp-sign-in-return";
 import { isOutlookMcpUrl } from "@openbot/contracts/outlook-mcp";
 import { sourceText } from "@openbot/i18n/source";
 import type { Logger } from "@openbot/logging";
@@ -77,7 +77,7 @@ interface BuiltInMcpClient {
 
 const BUILT_IN_MCP_CLIENTS: readonly BuiltInMcpClient[] = [
   {
-    resource: "https://mcp.facebook.com/ads",
+    resource: META_ADS_MCP_URL,
     issuer: "https://www.facebook.com/ads",
     clientId: "1139966428441871",
     redirectUrl: MCP_OAUTH_RELAY_URL,
