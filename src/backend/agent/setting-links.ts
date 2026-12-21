@@ -674,20 +674,20 @@ const PHONE_PLACES: readonly SettingLinkEntry[] = [
   },
 ];
 
-export function searchPhonePlaces(query: string, limit = 1): ServerPlace[] {
-  return rank(PHONE_PLACES, (entry) => entry, terms(query), limit, false).map(({ title, place, about }) => ({
+function rankPlaces(entries: readonly SettingLinkEntry[], queryTerms: readonly string[], limit: number): ServerPlace[] {
+  return rank(entries, (entry) => entry, queryTerms, limit, false).map(({ title, place, about }) => ({
     title,
     place,
     about,
   }));
 }
 
+export function searchPhonePlaces(query: string, limit = 1): ServerPlace[] {
+  return rankPlaces(PHONE_PLACES, terms(query), limit);
+}
+
 export function searchChatPlaces(query: string, limit = 1): ServerPlace[] {
-  return rank(CHAT_PLACES, (entry) => entry, terms(query), limit, false).map(({ title, place, about }) => ({
-    title,
-    place,
-    about,
-  }));
+  return rankPlaces(CHAT_PLACES, terms(query), limit);
 }
 
 const SERVER_TERMS = ["server", "computer", "machine", "device", "laptop", "macbook", "imac", "mac", "pc", "vps"];
@@ -707,9 +707,5 @@ export function searchServerPlaces(query: string, limit = 2): ServerPlace[] {
   });
   if (places.length === 0) return [];
   const scored = queryTerms.filter((term) => !hits(term, SERVER_TERMS));
-  return rank(places, (entry) => entry, scored, limit, false).map(({ title, place, about }) => ({
-    title,
-    place,
-    about,
-  }));
+  return rankPlaces(places, scored, limit);
 }
