@@ -2606,6 +2606,9 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         briefedTaskWorks: (agentId, taskId, turnIds) => this.#tasks.briefedTaskWorks(agentId, taskId, turnIds),
         emitToolUsage: (usage) => this.emit("toolUsage", usage),
         turnModel: (agentId, turnId) => this.#drain.modelForTurn(agentId, turnId),
+        followProviderModel: (agentId, from, to) => {
+          Effect.runFork(this.#followProviderModel(agentId, from, to));
+        },
         turnAccount: (agentId, turnId) => this.#drain.accountForTurn(agentId, turnId),
         mayFailOver: (agentId) => this.#mayFailOver(agentId),
         backupReadyAt: (agentId) => this.#backupReadyAt(agentId),
@@ -5846,6 +5849,35 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     );
     if (Exit.isSuccess(cleared)) this.#emit({ type: "agents-changed", agents: this.listAgents() });
     return false;
+  });
+
+  readonly #followProviderModel = Effect.fn("AgentService.followProviderModel")(function* (
+    this: AgentService,
+    agentId: string,
+    from: string,
+    to: string,
+  ) {
+    yield* this.#endpoints
+      .runExclusive(() =>
+        Effect.gen({ self: this }, function* () {
+          const agent = this.#store.get(agentId);
+          if (!agent || agent.model !== from || agent.pendingRuntime || this.#removal.deleting().has(agentId)) return;
+          yield* this.#applyAgentUpdate({ agentId, model: to });
+          logger.info("The agent follows the model that its provider uses.", { agentId, from, to });
+        }),
+      )
+      .pipe(
+        Effect.catch((failure) =>
+          Effect.sync(() =>
+            logger.warn("The agent could not follow the model that its provider uses.", {
+              agentId,
+              from,
+              to,
+              reason: failure instanceof Error ? failure.message : String(failure),
+            }),
+          ),
+        ),
+      );
   });
 
   readonly #followUsageLimit = Effect.fn("AgentService.followUsageLimit")(function* (
