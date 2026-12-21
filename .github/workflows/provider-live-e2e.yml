@@ -107,6 +107,11 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = 19d00d324820c66442c73cc1d2df9c43c4360dc0
+          git rev-parse --is-shallow-repository
+          if ! git merge-base --is-ancestor 0c3d6ed289 HEAD; then
+            git fetch --no-tags --unshallow origin || git fetch --no-tags --refetch origin
+          fi
+          git merge-base --is-ancestor 0c3d6ed289 HEAD
           agy --version
           agy usage | awk -F '\t' '$1 == "Gemini Models" {print $2, $3}'
           cat > "$RUNNER_TEMP/norbiai-pairs.sh" <<'BASH'
