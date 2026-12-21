@@ -941,6 +941,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
   readonly #serverRequests = new PendingServerRequests((request) => this.emit("request", request));
   readonly #modelEffortCapabilities = new Map<string, ClaudeEffortCapability>();
   readonly #modelSdkValues = new Map<string, string>();
+  readonly #restrictedModels = new WeakMap<ThreadRuntime, Set<string>>();
   readonly #turnContext: TurnContext;
   readonly #threadResumes = new Map<string, Deferred.Deferred<void, ProviderClientOperationError>>();
   readonly #lostWork = new Map<string, { runtime: ThreadRuntime; work: LostBackgroundWork }>();
@@ -2481,7 +2482,11 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
     if (writeAreas) runtime.config.writeAreas = writeAreas;
 
     const requestedModel = getString(params, "model");
-    const modelChanged = Boolean(requestedModel && requestedModel !== runtime.config.model);
+    const modelChanged = Boolean(
+      requestedModel &&
+        requestedModel !== runtime.config.model &&
+        !this.#restrictedModels.get(runtime)?.has(requestedModel),
+    );
     if (requestedModel && modelChanged) {
       const restricted = yield* providerCall(() => runtime.query.setModel(this.#sdkModel(requestedModel))).pipe(
         Effect.as(false),
@@ -4485,6 +4490,7 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
   }
 
   #reportRestrictedModel(runtime: ThreadRuntime, from: string, to: string): void {
+    this.#restrictedModels.set(runtime, new Set([...(this.#restrictedModels.get(runtime) ?? []), from]));
     this.emit("notification", { method: "openbot/model-followed", params: { threadId: runtime.id, from, to } });
     this.emit("notification", {
       method: "warning",

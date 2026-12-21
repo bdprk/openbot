@@ -25,6 +25,10 @@ const providerState = join(root, "provider-state");
 const NOTICE = sourceText("error.agent.claudeModelRestricted", { requested: RESTRICTED, effective: ALLOWED });
 
 const requestedModels: string[] = [];
+let listedModels = [
+  [RESTRICTED, "Fable 5.2"],
+  [ALLOWED, "Opus 5.5"],
+];
 const event = <Data extends object>(type: string, data: Data) =>
   `event: ${type}\ndata: ${JSON.stringify({ type, ...data })}\n\n`;
 const stream = (model: string) =>
@@ -173,12 +177,7 @@ class ClaudeWithFakeAccount extends EventEmitter<ClientEvents> implements AgentC
         return providerSync(() => decoder({ rateLimits: null, rateLimitsByLimitId: null }));
       case "model/list":
         return providerSync(() =>
-          decoder({
-            data: [
-              { model: RESTRICTED, displayName: "Fable 5.2" },
-              { model: ALLOWED, displayName: "Opus 5.5" },
-            ],
-          }),
+          decoder({ data: listedModels.map(([model, displayName]) => ({ model, displayName })) }),
         );
       default:
         return this.#real.request(method, params, decoder, timeoutMs);
@@ -269,14 +268,22 @@ let agents = await startService();
 const agentModel = (agentId: string) => agents.listAgents().find((agent) => agent.id === agentId)?.model ?? null;
 const idle = (agentId: string) =>
   !agents.listQueue(agentId).deliveries.some((delivery) => ["queued", "starting", "running"].includes(delivery.status));
-const record = async (label: string, agentId: string, text: string, before: { shown: number; requests: number }) => {
+const record = async (
+  label: string,
+  agentId: string,
+  text: string,
+  before: { shown: number; requests: number },
+  settledModel = ALLOWED,
+) => {
   const delivery = await waitFor(`"${text}" to settle`, () => {
     const found = agents.listQueue(agentId).deliveries.find((item) => item.text === text);
     return found && ["completed", "failed", "interrupted", "cancelled"].includes(found.status) && idle(agentId)
       ? found
       : null;
   });
-  await waitFor(`${label}: the agent model to settle`, () => agentModel(agentId) === ALLOWED, 10_000).catch(() => {});
+  await waitFor(`${label}: the agent model to settle`, () => agentModel(agentId) === settledModel, 10_000).catch(
+    () => {},
+  );
   const step: Step = {
     status: delivery.status,
     agentModel: agentModel(agentId),
@@ -330,6 +337,39 @@ try {
   const switchMark = mark();
   await runCauseEffect(agents.sendMessage({ agentId: agent.id, text: "E2E-after a switch" }));
   expect("switch to a restricted model", await record("switch", agent.id, "E2E-after a switch", switchMark), true);
+
+  listedModels = listedModels.filter(([model]) => model !== ALLOWED);
+  await runCauseEffect(agents.stop());
+  agents = await startService();
+  const unlistedMark = mark();
+  const unlisted = await runCauseEffect(
+    agents.createAgent({
+      name: "Unlisted",
+      description: "Checks a fallback model that OpenBot does not list.",
+      avatarSeed: "unlisted",
+      avatarHue: null,
+      initialMessage: "E2E-fallback is not listed",
+      provider: "claude",
+      model: RESTRICTED,
+    }),
+  );
+  const unlistedNotice = sourceText("error.agent.claudeModelRestricted", {
+    requested: RESTRICTED,
+    effective: ALLOWED,
+  });
+  for (const [label, text, before, notices] of [
+    ["unlisted fallback", "E2E-fallback is not listed", unlistedMark, [unlistedNotice]],
+    ["unlisted fallback again", "E2E-again on the unlisted fallback", null, []],
+  ] as const) {
+    const start = before ?? mark();
+    if (!before) await runCauseEffect(agents.sendMessage({ agentId: unlisted.id, text }));
+    const step = await record(label, unlisted.id, text, start, RESTRICTED);
+    if (step.status !== "completed") report.failures.push(`${label}: the message ended as ${step.status}.`);
+    if (step.requestedModels.length === 0 || step.requestedModels.some((model) => model !== ALLOWED))
+      report.failures.push(`${label}: Claude asked for ${JSON.stringify(step.requestedModels)}.`);
+    if (JSON.stringify(step.shown) !== JSON.stringify(notices))
+      report.failures.push(`${label}: the chat showed ${JSON.stringify(step.shown)}, not ${JSON.stringify(notices)}.`);
+  }
 
   report.passed = report.failures.length === 0;
 } catch (error) {
