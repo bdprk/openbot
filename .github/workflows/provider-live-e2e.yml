@@ -107,11 +107,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = 19d00d324820c66442c73cc1d2df9c43c4360dc0
-          git rev-parse --is-shallow-repository
-          if ! git merge-base --is-ancestor 0c3d6ed289 HEAD; then
-            git fetch --no-tags --unshallow origin || git fetch --no-tags --refetch origin
-          fi
-          git merge-base --is-ancestor 0c3d6ed289 HEAD
+          git merge-base --is-ancestor 3001f9b1fa HEAD
           agy --version
           agy usage | awk -F '\t' '$1 == "Gemini Models" {print $2, $3}'
           cat > "$RUNNER_TEMP/norbiai-pairs.sh" <<'BASH'
@@ -125,8 +121,8 @@ jobs:
               echo "The five-hour Neon quota is at ${left:-unknown}%. Stop before #$pr."
               exit 1
             fi
-            result=".openbot-build/norbiai-review-bench-live-0c3d6ed289-$pr.json"
-            if ! bun --no-env-file --no-install scripts/norbiai-review-bench.ts --reviewer=0c3d6ed289 --live --case="$pr"; then
+            result=".openbot-build/norbiai-review-bench-live-3001f9b1fa-$pr.json"
+            if ! bun --no-env-file --no-install scripts/norbiai-review-bench.ts --reviewer=3001f9b1fa --live --case="$pr"; then
               bun -e 'const r = await Bun.file(process.argv[1]).json(); if (!r.complete || !r.score) process.exit(1)' "$result"
             fi
             cp "$result" "$RUNNER_TEMP/$batch/"
