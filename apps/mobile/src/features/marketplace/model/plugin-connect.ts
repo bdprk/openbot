@@ -1,5 +1,5 @@
 import type { McpServerConfig } from "@openbot/contracts/ipc";
-import { mcpAccountFragment, withoutMcpAccountFragment } from "@openbot/contracts/mcp-accounts";
+import { isMcpAppAccount } from "@openbot/contracts/mcp-accounts";
 import { isListingUrl, type McpAuthValues, mcpFlowFields } from "@openbot/contracts/mcp-connect-flows";
 import type {
   MobilePlugin,
@@ -63,12 +63,15 @@ function isPluginAppConfig(config: McpServerConfig, app: MobilePluginApp): boole
   const server = app.server;
   if (config.transport !== server.transport) return false;
   if (server.transport === "http") {
-    const url = withoutMcpAccountFragment(config.url);
-    if (url === server.url) return true;
-    if (mcpAccountFragment(config.url) === null && config.name !== server.name) return false;
+    if (config.transport !== "http") return false;
     const userLink = (server.auth ?? []).some((flow) => flow.kind === "key" && flow.fields.some((field) => field.url));
-    if (userLink && isListingUrl(url, server.url)) return true;
-    return (server.earlierUrls ?? []).some((earlier) => isListingUrl(url, earlier));
+    return isMcpAppAccount(
+      config,
+      server,
+      (url) =>
+        (userLink && isListingUrl(url, server.url)) ||
+        (server.earlierUrls ?? []).some((earlier) => isListingUrl(url, earlier)),
+    );
   }
   if (config.name !== server.name) return false;
   return (
