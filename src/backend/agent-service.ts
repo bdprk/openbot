@@ -390,6 +390,7 @@ import { SIDE_QUESTION_CHAT_MESSAGES, sideQuestionPrompt } from "./agent/side-qu
 import type { AgentSidebar } from "./agent/sidebar-tools";
 import type { SkillLearner } from "./agent/skill-learning";
 import type { LocalSkillTools } from "./agent/skill-tools";
+import type { NewChatStart } from "./agent/start-new-chat-tool";
 import {
   agentProviderAccount,
   isCodexTurnNotRunning,
@@ -867,7 +868,7 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
   readonly #failedStops = new Map<string, string>();
   readonly #steersAfterTurnStart = new Map<string, { agentId: string; taskId: string | null; threadId: string }>();
 
-  readonly #requestedNewChats = new Set<string>();
+  readonly #requestedNewChats = new Map<string, "self" | "teammate">();
   #slotRetryQueued = false;
   readonly #settlingStaleTaskTurns = new Set<string>();
   readonly signInWaits = new ProviderSignInWaits((agentId) => this.#store.get(agentId) !== undefined);
@@ -2445,7 +2446,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         runsAgainAfterEmptyAnswer: (deliveryId) => this.#turn.runsAgainAfterEmptyAnswer(deliveryId),
         clearStopNote: (threadId, sent) => this.#turn.clearStopNote(threadId, sent),
         deliveriesStarting: (deliveryIds, start) => this.#turn.deliveriesStarting(deliveryIds, start),
-        startRequestedNewChat: (agentId, queuedRuns) => this.#startRequestedNewChat(agentId, queuedRuns),
+        startRequestedNewChat: (agentId, queuedRuns) =>
+          this.#startRequestedNewChat(agentId, queuedRuns).pipe(Effect.asVoid),
         dropRequestedNewChat: (agentId) => {
           if (this.#requestedNewChats.delete(agentId))
             logger.info(`Agent ${agentId} dropped its new chat request: a turn in its chat started first.`);
@@ -2626,7 +2628,8 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         conversationTurnEnded: (agentId, sideThreadId, counts, memoryCommitted) =>
           this.#memoryReview.turnEnded(agentId, sideThreadId, counts, memoryCommitted),
         turnStopped: (agentId, taskId, turnId) =>
-          this.#stoppedTurn(agentId, taskId) === turnId || (taskId === null && this.#requestedNewChats.has(agentId)),
+          this.#stoppedTurn(agentId, taskId) === turnId ||
+          (taskId === null && this.#requestedNewChats.get(agentId) === "self"),
         newChatRequested: (agentId) => this.#requestedNewChats.has(agentId),
         hasOpenWait: (agentId, deliveryIds) =>
           this.#waits
@@ -2903,7 +2906,11 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
         reportRoutineFailure: (agentId, turnId, reason, channelRun) =>
           this.#turn.reportRoutineFailure(agentId, turnId, reason, channelRun),
         requestNewChat: (agentId) => {
-          this.#requestedNewChats.add(agentId);
+          this.#requestedNewChats.set(agentId, "self");
+        },
+        startNewChatFor: (agentId) => {
+          if (!this.#requestedNewChats.has(agentId)) this.#requestedNewChats.set(agentId, "teammate");
+          return this.#startRequestedNewChat(agentId);
         },
         steerAgentMessage: (recipientAgentId, deliveryId) =>
           this.#steerAgentMessage(recipientAgentId, deliveryId, true),
@@ -6497,31 +6504,31 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
     return this.#providers.lastCompactionMode(agent) ?? fixedContextCompaction(agent.provider);
   }
 
-  #startRequestedNewChat(agentId: string, queuedRuns: readonly string[] = []): Effect.Effect<void> {
-    if (!this.#requestedNewChats.has(agentId)) return Effect.void;
+  #startRequestedNewChat(agentId: string, queuedRuns: readonly string[] = []): Effect.Effect<NewChatStart> {
+    if (!this.#requestedNewChats.has(agentId)) return Effect.succeed("failed");
     const agent = this.#store.get(agentId);
     if (!agent || !agentNewChatAllowed(agent, this.#store.agentDefaults())) {
       this.#requestedNewChats.delete(agentId);
-      return Effect.void;
+      return Effect.succeed("failed");
     }
     const startNewChat = this.clearAgentContext(agentId, queuedRuns).pipe(
-      Effect.tap(() =>
-        Effect.sync(() => {
-          this.#requestedNewChats.delete(agentId);
-          logger.info(`Agent ${agentId} started a new chat.`);
-        }),
-      ),
+      Effect.map((): NewChatStart => {
+        this.#requestedNewChats.delete(agentId);
+        logger.info(`Agent ${agentId} started a new chat.`);
+        return "started";
+      }),
       Effect.catch((failure) =>
-        Effect.sync(() => {
-          if (failure.cause instanceof ContextResetBusyError) return;
+        Effect.sync((): NewChatStart => {
+          if (failure.cause instanceof ContextResetBusyError) return "waiting";
           this.#requestedNewChats.delete(agentId);
           this.#emitError("agent_new_chat_failed", failure.cause, agentId);
+          return "failed";
         }),
       ),
     );
     return this.#threads
       .runsBackgroundWorkIn(agent.threadId ? [agent.threadId] : [])
-      .pipe(Effect.flatMap((background) => (background ? Effect.void : startNewChat)));
+      .pipe(Effect.flatMap((background) => (background ? Effect.succeed<NewChatStart>("waiting") : startNewChat)));
   }
 
   resolveChannelImage(channelId: string): ChannelImageFile | null {
