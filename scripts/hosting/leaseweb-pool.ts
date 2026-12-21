@@ -309,6 +309,12 @@ function withEmails<Row extends { owner_user_id: string }>(
   return rows.map(({ owner_user_id, ...row }) => ({ ...row, email: emails.get(owner_user_id) ?? null }));
 }
 
+function freeMachineText(machine: Vps) {
+  return machine.provider === "contabo"
+    ? `${machine.host} is free.`
+    : `${machine.host} is free. sync prepares it at its end.`;
+}
+
 function hostAssignments(host: string) {
   return `SELECT server_id FROM hosted_servers WHERE operator_host = ${host}
     OR (delivery_host = ${host} AND desired_state = 'running' AND observed_state = 'awaiting_payment')`;
@@ -1327,6 +1333,7 @@ class Pool {
       failed += 1;
       logger.error("The references of the machines with a new server are not set.", toLogValue(error));
     }
+    failed += await this.#prepareFreeLeaseweb();
     if (!this.#apply) logger.info("Nothing changed. Run again with --apply.");
     if (failed > 0) throw new Error(`${failed} machines failed. Run sync again.`);
   }
@@ -1343,6 +1350,26 @@ class Pool {
     }
     failed += await this.#checkMoves(serverId);
     if (failed > 0) throw new Error(`${failed} moves failed. Run moves again.`);
+  }
+
+  async #prepareFreeLeaseweb() {
+    const unoffered = this.#rows(
+      `SELECT p.host_id FROM operator_hosts p WHERE p.removed_at IS NULL AND p.host_id LIKE 'leaseweb:%'
+         AND p.assign_token_hash IS NULL AND NOT EXISTS(${hostAssignments("p.host_id")}) ORDER BY p.host_id`,
+      z.object({ host_id: z.string().regex(HOST_ID_PATTERN) }),
+    );
+    if (unoffered.length === 0) return 0;
+    const release = await this.#release();
+    let failed = 0;
+    for (const { host_id: id } of unoffered) {
+      try {
+        await this.#prepareFree(id, release, false);
+      } catch (error) {
+        failed += 1;
+        logger.error(`${id} is free and was not prepared. Run prepare for it.`, toLogValue(error));
+      }
+    }
+    return failed;
   }
 
   async #nameMachines() {
@@ -1457,11 +1484,7 @@ exit "$started"`,
        WHERE server_id = ${literal(row.server_id, SERVER_ID_PATTERN)} AND operator_host = ${host}
          AND observed_state = 'deleted'`,
     );
-    logger.info(
-      changes === 1
-        ? `${machine.host} is free. Run prepare to offer it for a new server.`
-        : `The row of server ${row.server_id} changed.`,
-    );
+    logger.info(changes === 1 ? freeMachineText(machine) : `The row of server ${row.server_id} changed.`);
     if (changes === 1) this.#handToWorker(machine);
   }
 
@@ -1554,7 +1577,7 @@ exit "$started"`,
         { cause: error },
       );
     }
-    logger.info(`${machine.host} is free. Run prepare to offer it for a new server.`);
+    logger.info(freeMachineText(machine));
     this.#handToWorker(machine);
     await this.#alert(
       [
@@ -2718,64 +2741,65 @@ ${compress ? INSTALL_ZSTD : ""}
 
   async prepare(ids: string[], reinstall = false) {
     const release = await this.#release();
-    for (const id of ids) {
-      const machine = await this.#freeMachine(id);
-      const stopped = this.#stoppedAtLeaseweb(machine);
-      if (!this.#apply && stopped) {
-        logger.info(`${id} is stopped at Leaseweb. --apply starts it, then reads its state.`);
-        continue;
-      }
-      if (this.#apply) await this.#startStopped(machine, stopped);
-      const keyState = this.#machineState(machine);
-      const newKeyState =
-        keyState === null && !reinstall && this.#apply ? await this.#stateWithNewHostKey(machine) : null;
-      const state = keyState ?? newKeyState?.state ?? null;
-      const password = newKeyState?.password;
-      const otherService = Boolean(state?.user && state.authApi && state.authApi !== this.#authApiUrl());
-      const unknown = state === null && reinstall;
-      const erase = unknown || Boolean(state?.user && (state.data || otherService));
-      const upgrade = Boolean(state?.user && !state.data && isOlder(state.version, release.version));
-      const bootstrap = Boolean(state?.user && !erase && !state.bootstrapped);
-      const bootstrapAgain = bootstrap
-        ? ", run the bootstrap again because the machine has no mark of a finished bootstrap, and restart"
-        : "";
-      if (erase && !reinstall) {
-        logger.warn(
-          otherService
-            ? `${id} is free and is installed for another account service. It is not changed. ` +
-                "Run prepare with --reinstall to erase its disk."
-            : `${id} is free and has the data of a server: a first start that failed, or a move that went back. ` +
-                "It is not changed. Run prepare with --reinstall to erase its disk.",
-        );
-        continue;
-      }
-      if (unknown)
-        logger.info(`${id}: its state is not known; erase the disk, install OpenBot ${release.version}, and restart.`);
-      else if (erase) logger.info(`${id}: erase the disk, install OpenBot ${release.version}, and restart.`);
-      else if (upgrade)
-        logger.info(`${id}: install OpenBot ${release.version} over ${state?.version}${bootstrapAgain}.`);
-      else if (state?.user) {
-        if (this.#isReady(id)) {
-          logger.info(`${id} has OpenBot ${state.version || "of no known version"} and is ready for a new server.`);
-          continue;
-        }
-        logger.info(
-          `${id} has OpenBot ${state.version || "of no known version"}${bootstrapAgain}. Offer it for a new server.`,
-        );
-      } else logger.info(`${id}: install OpenBot ${release.version}, run the bootstrap, and restart.`);
-      if (!this.#apply) continue;
-      const started = Date.now();
-      const eraseKeys = erase ? await this.#eraseKeys(machine) : [];
-      const bootstrapKeys = bootstrap ? this.#operatorKeys() : undefined;
-      this.#withdrawOffer(id);
-      if (erase) await this.#erase(machine, eraseKeys);
-      if (erase || !state?.user) await this.#prepareMachine(machine, release);
-      else if (upgrade) this.#upgradeMachine(machine, release, password);
-      if (bootstrapKeys !== undefined) await this.#bootstrapMachine(machine, bootstrapKeys, password);
-      await this.#offer(machine);
-      logger.info(`${id} is prepared and ready for a new server in ${seconds(Date.now() - started)} s.`);
-    }
+    for (const id of ids) await this.#prepareFree(id, release, reinstall);
     if (!this.#apply) logger.info("Nothing changed. Run again with --apply.");
+  }
+
+  async #prepareFree(id: string, release: Release, reinstall: boolean) {
+    const machine = await this.#freeMachine(id);
+    const stopped = this.#stoppedAtLeaseweb(machine);
+    if (!this.#apply && stopped) {
+      logger.info(`${id} is stopped at Leaseweb. --apply starts it, then reads its state.`);
+      return;
+    }
+    if (this.#apply) await this.#startStopped(machine, stopped);
+    const keyState = this.#machineState(machine);
+    const newKeyState =
+      keyState === null && !reinstall && this.#apply ? await this.#stateWithNewHostKey(machine) : null;
+    const state = keyState ?? newKeyState?.state ?? null;
+    const password = newKeyState?.password;
+    const otherService = Boolean(state?.user && state.authApi && state.authApi !== this.#authApiUrl());
+    const unknown = state === null && reinstall;
+    const erase = unknown || Boolean(state?.user && (state.data || otherService));
+    const upgrade = Boolean(state?.user && !state.data && isOlder(state.version, release.version));
+    const bootstrap = Boolean(state?.user && !erase && !state.bootstrapped);
+    const bootstrapAgain = bootstrap
+      ? ", run the bootstrap again because the machine has no mark of a finished bootstrap, and restart"
+      : "";
+    if (erase && !reinstall) {
+      logger.warn(
+        otherService
+          ? `${id} is free and is installed for another account service. It is not changed. ` +
+              "Run prepare with --reinstall to erase its disk."
+          : `${id} is free and has the data of a server: a first start that failed, or a move that went back. ` +
+              "It is not changed. Run prepare with --reinstall to erase its disk.",
+      );
+      return;
+    }
+    if (unknown)
+      logger.info(`${id}: its state is not known; erase the disk, install OpenBot ${release.version}, and restart.`);
+    else if (erase) logger.info(`${id}: erase the disk, install OpenBot ${release.version}, and restart.`);
+    else if (upgrade) logger.info(`${id}: install OpenBot ${release.version} over ${state?.version}${bootstrapAgain}.`);
+    else if (state?.user) {
+      if (this.#isReady(id)) {
+        logger.info(`${id} has OpenBot ${state.version || "of no known version"} and is ready for a new server.`);
+        return;
+      }
+      logger.info(
+        `${id} has OpenBot ${state.version || "of no known version"}${bootstrapAgain}. Offer it for a new server.`,
+      );
+    } else logger.info(`${id}: install OpenBot ${release.version}, run the bootstrap, and restart.`);
+    if (!this.#apply) return;
+    const started = Date.now();
+    const eraseKeys = erase ? await this.#eraseKeys(machine) : [];
+    const bootstrapKeys = bootstrap ? this.#operatorKeys() : undefined;
+    this.#withdrawOffer(id);
+    if (erase) await this.#erase(machine, eraseKeys);
+    if (erase || !state?.user) await this.#prepareMachine(machine, release);
+    else if (upgrade) this.#upgradeMachine(machine, release, password);
+    if (bootstrapKeys !== undefined) await this.#bootstrapMachine(machine, bootstrapKeys, password);
+    await this.#offer(machine);
+    logger.info(`${id} is prepared and ready for a new server in ${seconds(Date.now() - started)} s.`);
   }
 
   #inPool(id: string) {
