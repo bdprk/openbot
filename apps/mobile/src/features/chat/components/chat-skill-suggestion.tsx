@@ -91,7 +91,12 @@ export function ChatSkillSuggestion({
       setSkillSuggestionPress(key, "saved");
       return;
     }
-    if (!mounted.current || !latestReply.current.focused || latestReply.current.agentId !== agentId) {
+    if (
+      !mounted.current ||
+      !latestReply.current.focused ||
+      latestReply.current.agentId !== agentId ||
+      useAppSuggestionDismissals.getState().ids.includes(messageId)
+    ) {
       setSkillSuggestionPress(key, null);
       return;
     }

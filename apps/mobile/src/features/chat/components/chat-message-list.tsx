@@ -2473,7 +2473,7 @@ export const ChatMessageList = memo(function ChatMessageList({
     current.canManageAgentInstructions(target.serverId),
   );
   const canManageProviders = useMobileWorkspaceSelector((current) => current.canManageProviders(target.serverId));
-  const skillSuggestionTurnActive = Boolean(activeTurnId) || awaitingTurn;
+  const skillSuggestionTurnActive = Boolean(activeTurnId) || sending || awaitingTurn;
   const skillSuggestionReply = useMemo<SkillSuggestionReply>(
     () => ({
       agentId: target.kind === "agent" ? target.id : null,
