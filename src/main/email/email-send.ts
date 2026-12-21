@@ -59,6 +59,8 @@ export type EmailAutoSubmitted = "auto-replied" | "auto-generated";
 export type ComposeInput = Pick<EmailSendInput, "from" | "to" | "cc" | "bcc" | "subject" | "text" | "template"> & {
   card?: EmailSignatureCard | null;
   automatic?: EmailAutoSubmitted | null;
+  html?: string | null;
+  messageId?: string | null;
 };
 
 function smtpOptions(access: MailAccess): SMTPTransportOptions {
@@ -187,7 +189,8 @@ function cardBody(input: ComposeInput, card: InlineCard): HtmlBody {
 const htmlBody = Effect.fn("EmailSend.htmlBody")(function* (input: ComposeInput, readPicture: ReadTemplatePicture) {
   const card = yield* inlineCard(input, readPicture);
   if (input.template) return yield* templateBody(input.template, input, card, readPicture);
-  return card ? cardBody(input, card) : null;
+  if (card) return cardBody(input, card);
+  return input.html ? { html: input.html, attachments: [] } : null;
 });
 
 export interface MailFile {
@@ -205,7 +208,7 @@ export const composeMessage = Effect.fn("EmailSend.compose")(function* (
 ) {
   const body = yield* htmlBody(input, readPicture);
   const attachments = [...(body?.attachments ?? []), ...files];
-  const messageId = `<${randomUUID()}@${domainOf(input.from) || "localhost"}>`;
+  const messageId = input.messageId || `<${randomUUID()}@${domainOf(input.from) || "localhost"}>`;
   const bcc = input.bcc ?? [];
   const composer = new MailComposer({
     from: { name: account.name, address: input.from },
