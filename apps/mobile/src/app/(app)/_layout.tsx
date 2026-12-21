@@ -33,7 +33,7 @@ import { routinesPerfProbe } from "@/features/screen-metrics/routines-perf-probe
 import { screenOpenProbe } from "@/features/screen-metrics/screen-open-probe";
 import { requestHomeSearch } from "@/features/search/model/home-search-request";
 import { AppDrawerShell, useAppDrawer } from "@/features/servers/components/app-drawer-shell";
-import { drawerRoutePath, isDrawerPage } from "@/features/servers/model/drawer-navigation";
+import { drawerRoutePath, isDrawerPage, usePushFromAgentList } from "@/features/servers/model/drawer-navigation";
 import { FollowUpSync } from "@/features/servers/model/use-follow-ups";
 import { useMcpSignInReturns } from "@/features/servers/model/use-mcp-sign-in-returns";
 import { watchAndroidShares } from "@/features/share/model/android-share-watch";
@@ -273,6 +273,7 @@ function AuthenticatedStack() {
     (agentId: string | null, serverId: string | null = null) => whenUnlocked(() => showChat(agentId, serverId)),
     [showChat],
   );
+  const pushFromAgentList = usePushFromAgentList();
   const openQuickAction = useCallback(
     (target: QuickActionTarget) => {
       if (target.type === "chat") {
@@ -285,14 +286,14 @@ function AuthenticatedStack() {
           return;
         }
         closeDrawer();
-        if (router.canDismiss()) router.dismissAll();
+        if ((!isIOS || target.type !== "routines") && router.canDismiss()) router.dismissAll();
         if (target.type === "routines")
-          router.push({ pathname: "/server-routines", params: { serverId: target.serverId } });
+          pushFromAgentList({ pathname: "/server-routines", params: { serverId: target.serverId } });
         else if (target.type === "support") router.push("/settings/support");
         else requestHomeSearch();
       });
     },
-    [closeDrawer, openFromOutside],
+    [closeDrawer, openFromOutside, pushFromAgentList],
   );
   useEffect(() => setQuickActionNavigator(openQuickAction), [openQuickAction]);
   const openShortcutTarget = useCallback(

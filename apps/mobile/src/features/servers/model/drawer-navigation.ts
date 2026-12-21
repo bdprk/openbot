@@ -29,9 +29,10 @@ export function drawerRoutePath(name: string): string {
   return `/${name.replace(/\/index$/, "")}`;
 }
 
-export function activeAppStack(root: NavigationState | undefined) {
-  const app = root?.routes[root.index];
-  return app?.name === "(app)" && app.state?.stale === false ? app.state : undefined;
+export function activeAppStack(root: NavigationState | undefined): NavigationState | undefined {
+  const route = root?.routes[root.index];
+  if (route?.state?.stale !== false) return undefined;
+  return route.name === "(app)" ? route.state : activeAppStack(route.state);
 }
 
 export function usePushFromAgentList() {
