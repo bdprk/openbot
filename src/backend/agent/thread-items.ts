@@ -529,14 +529,20 @@ const toolProgressMessages = [
   [/(agent|delegate|message|send)/u, "status.agent.agentCoordinating", "status.agent.agentResponseReviewing"],
 ] as const;
 
+const OPENBOT_MCP_TOOL_PREFIX = /^mcp__openbot(?:_[0-9a-f]+)?__(.+)$/u;
+
 export function openBotTool(item: ThreadItem): string | null {
   const bridged = bridgedToolName(item);
   if (bridged) return bridged.startsWith("openbot.") ? bridged.slice("openbot.".length) : null;
   const acp = acpBridgedTool(item);
   if (acp) return acp.namespace === "openbot" ? acp.tool : null;
-  if (item.type === "toolCall") return /^mcp__openbot__(.+)$/u.exec(getString(item, "name") ?? "")?.[1] ?? null;
+  if (item.type === "toolCall") return OPENBOT_MCP_TOOL_PREFIX.exec(getString(item, "name") ?? "")?.[1] ?? null;
   if (item.type === "mcpToolCall" && getString(item, "server") !== "openbot") return null;
-  return item.type === "dynamicToolCall" || item.type === "mcpToolCall" ? getString(item, "tool") : null;
+  if (item.type === "dynamicToolCall" || item.type === "mcpToolCall") {
+    const tool = getString(item, "tool");
+    return tool ? (OPENBOT_MCP_TOOL_PREFIX.exec(tool)?.[1] ?? tool) : null;
+  }
+  return null;
 }
 
 const TOOL_LOADING_NAMES: ReadonlySet<string> = new Set(["toolsearch", "tool_search", "tool_describe"]);

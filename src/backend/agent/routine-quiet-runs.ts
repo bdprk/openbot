@@ -36,13 +36,16 @@ export const ROUTINE_NO_UPDATE_TOOL = "routine_no_update";
 
 export const ROUTINE_REPORT_FAILURE_TOOL = "routine_report_failure";
 
+const OPENBOT_MCP_TOOL_PREFIX = /^mcp__openbot(?:_[0-9a-f]+)?__(.+)$/u;
+
 export function isNoUpdateToolCall(item: ThreadItem): boolean {
   if (bridgedToolName(item) === `openbot.${ROUTINE_NO_UPDATE_TOOL}`) return true;
-  if (item.type === "toolCall") return getString(item, "name") === `mcp__openbot__${ROUTINE_NO_UPDATE_TOOL}`;
-  return (
-    (item.type === "dynamicToolCall" || item.type === "mcpToolCall") &&
-    getString(item, "tool") === ROUTINE_NO_UPDATE_TOOL
-  );
+  if (item.type === "toolCall") {
+    return OPENBOT_MCP_TOOL_PREFIX.exec(getString(item, "name") ?? "")?.[1] === ROUTINE_NO_UPDATE_TOOL;
+  }
+  if (item.type !== "dynamicToolCall" && item.type !== "mcpToolCall") return false;
+  const tool = getString(item, "tool");
+  return (tool ? (OPENBOT_MCP_TOOL_PREFIX.exec(tool)?.[1] ?? tool) : null) === ROUTINE_NO_UPDATE_TOOL;
 }
 
 export function quietRoutineRun(run: Pick<RoutineRun, "kind" | "source">): boolean {
