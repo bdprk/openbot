@@ -2057,6 +2057,10 @@ textarea {
   color: var(--openbot-text-primary);
 }
 
+.sidebar-folder > header .sidebar-section-toggle:focus-visible {
+  box-shadow: inset var(--openbot-focus-ring);
+}
+
 .sidebar-folder > header .sidebar-section-name {
   font-weight: 600;
 }
