@@ -6518,13 +6518,13 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       return Effect.succeed("failed");
     }
     const startNewChat = this.clearAgentContext(agentId, queuedRuns).pipe(
-      Effect.map((): NewChatStart => {
+      Effect.map((): "started" => {
         this.#requestedNewChats.delete(agentId);
         logger.info(`Agent ${agentId} started a new chat.`);
         return "started";
       }),
       Effect.catch((failure) =>
-        Effect.sync((): NewChatStart => {
+        Effect.sync((): "waiting" | "failed" => {
           if (failure.cause instanceof ContextResetBusyError) return "waiting";
           this.#requestedNewChats.delete(agentId);
           this.#emitError("agent_new_chat_failed", failure.cause, agentId);
