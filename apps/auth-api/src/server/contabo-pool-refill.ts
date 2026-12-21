@@ -137,9 +137,9 @@ const refillWithLease = Effect.fn("ContaboPool.refillWithLease")(function* (refi
       (row.assign_token_hash === null || row.seen_at === null || row.seen_at < (row.prepare_requested_at ?? 0));
     const status = managed ? instanceOf(row.host_id)?.status : undefined;
     if (managed && !ALIVE_STATUSES.has(status ?? "")) dead.push(`${row.host_id} (${status ?? "missing"})`);
-    if (managed && OWNER_ACTION_STATUSES.has(status ?? "")) waitingForOwner.push(`${row.host_id} (${status})`);
     if (ready || (preparing && ALIVE_STATUSES.has(status ?? ""))) {
       counted.set(row.product, (counted.get(row.product) ?? 0) + 1);
+      if (managed && OWNER_ACTION_STATUSES.has(status ?? "")) waitingForOwner.push(`${row.host_id} (${status})`);
     }
   }
   if (dead.length > 0 && new Date(now).getUTCMinutes() < 5) {

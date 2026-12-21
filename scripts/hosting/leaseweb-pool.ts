@@ -1359,7 +1359,23 @@ class Pool {
       z.object({ host_id: z.string().regex(HOST_ID_PATTERN) }),
     );
     if (unoffered.length === 0) return 0;
-    const release = await this.#release();
+    const moving = this.#rows(
+      `SELECT server_id FROM hosted_servers WHERE move_started_at >= ${literal(Date.now() - DIRECT_MOVE_LEASE_MS)} LIMIT 1`,
+      z.object({ server_id: z.string() }),
+    );
+    if (moving[0]) {
+      logger.warn(
+        `Server ${moving[0].server_id} moves, and its target machine has no offer. The free machines are not prepared. Run sync again after the move.`,
+      );
+      return 1;
+    }
+    let release: Release;
+    try {
+      release = await this.#release();
+    } catch (error) {
+      logger.error("The free machines are not prepared: the release is not known.", toLogValue(error));
+      return 1;
+    }
     let failed = 0;
     for (const { host_id: id } of unoffered) {
       try {

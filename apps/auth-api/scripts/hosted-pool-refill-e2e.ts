@@ -427,7 +427,6 @@ async function run() {
     { unpaidRun, alerts: alerts.slice(alertsBeforeUnpaid) },
   );
   if (unpaid) unpaid.status = "provisioning";
-  database.prepare("DELETE FROM hosted_pool_refill_lease").run();
   check(
     "the lease is released after a run",
     database.prepare("SELECT COUNT(*) AS n FROM hosted_pool_refill_lease").get()?.n === 0,
