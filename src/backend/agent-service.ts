@@ -5868,14 +5868,15 @@ export class AgentService extends EventEmitter<AgentServiceEvents> {
       )
       .pipe(
         Effect.catch((failure) =>
-          Effect.sync(() =>
+          Effect.sync(() => {
+            const cause = "cause" in failure ? failure.cause : failure;
             logger.warn("The agent could not follow the model that its provider uses.", {
               agentId,
               from,
               to,
-              reason: failure instanceof Error ? failure.message : String(failure),
-            }),
-          ),
+              reason: cause instanceof Error ? cause.message : String(cause),
+            });
+          }),
         ),
       );
   });

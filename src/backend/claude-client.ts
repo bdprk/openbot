@@ -4491,8 +4491,8 @@ export class ClaudeAgentClient extends EventEmitter<ClientEvents> {
       params: {
         threadId: runtime.id,
         message: sourceText("error.agent.claudeModelRestricted", {
-          requested: this.#sdkModel(from),
-          effective: this.#sdkModel(to),
+          requested: listedModelValue(from),
+          effective: listedModelValue(to),
         }),
       },
     });
