@@ -49,7 +49,7 @@ import { useFontScale } from "@/shared/lib/font-scale";
 import { graphemes } from "@/shared/lib/graphemes";
 import { haptics } from "@/shared/lib/haptics";
 import { useMotionPreference } from "@/shared/lib/motion";
-import { hasTallScript, withoutLineHeight } from "@/shared/lib/tall-script";
+import { hasComplexScript, hasTallScript, withoutLineHeight } from "@/shared/lib/tall-script";
 import { currentText, useText } from "@/shared/lib/text";
 import {
   CODE_LAYOUT_STYLE,
@@ -145,11 +145,15 @@ interface TextPresentation {
   literalWordStars: boolean;
   tallScript: boolean;
   linkLabel: boolean;
+  codeAsText: boolean;
 }
 
 function withTallScript(presentation: TextPresentation, source: string): TextPresentation {
   const tallScript = hasTallScript(source);
-  return tallScript === presentation.tallScript ? presentation : { ...presentation, tallScript };
+  const codeAsText = tallScript || hasComplexScript(source);
+  return tallScript === presentation.tallScript && codeAsText === presentation.codeAsText
+    ? presentation
+    : { ...presentation, tallScript, codeAsText };
 }
 
 function blockTextStyle(type: ChatTextType, presentation: TextPresentation): TextStyle {
@@ -421,7 +425,7 @@ function CodeHighlight({ text, presentation }: { text: string; presentation: Tex
 function CodeSpan({ text, presentation, row }: { text: string; presentation: TextPresentation; row?: TextDirection }) {
   const inRow = row !== undefined;
   if (isMessageFileReference(text)) return <CodeFileReference text={text} presentation={presentation} inRow={inRow} />;
-  if (presentation.tallScript && !inRow) return <CodeHighlight text={text} presentation={presentation} />;
+  if (presentation.codeAsText && !inRow) return <CodeHighlight text={text} presentation={presentation} />;
   const pieces = codePieces(text);
   const chipStyle = inlineChipStyle(presentation, codeChipHeight(presentation), inRow);
   const chips = sourceEntries(pieces, (piece) => piece).map(({ value: piece, offset }, index) => (
@@ -1496,6 +1500,7 @@ export const ChatMarkdown = memo(function ChatMarkdown({
       literalWordStars,
       tallScript: false,
       linkLabel: false,
+      codeAsText: false,
     }),
     [
       linkFavicons,
